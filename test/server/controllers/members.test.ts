@@ -65,9 +65,7 @@ describe('members', () => {
     let graphqlSpy: jest.SpyInstance;
 
     beforeEach(() => {
-      graphqlSpy = jest
-        .spyOn(graphqlLib, 'graphqlRequest')
-        .mockResolvedValue({ Collective: { currency: 'USD', members: [] } });
+      graphqlSpy = jest.spyOn(graphqlLib, 'graphqlRequest').mockResolvedValue({ account: { members: { nodes: [] } } });
     });
 
     afterEach(() => {
