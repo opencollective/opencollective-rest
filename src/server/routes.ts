@@ -13,18 +13,28 @@ const requireApiKey = (req: ApiKeyRequest, res: Response, next: NextFunction) =>
 };
 
 /**
- * The v1 members endpoints are deprecated, without a removal date: `/v2/:slug/contributors.(json|csv)` replaces them.
- * Signalled with the `Deprecation` header (RFC 9745) and a `Link` to the successor (RFC 8288).
+ * Deprecated endpoints, without a removal date: signalled with the `Deprecation` header (RFC 9745) and a `Link`
+ * to the successor (RFC 8288).
  */
-const DEPRECATED_SINCE = Date.UTC(2026, 10, 23) / 1000; // 2026-11-23
+const deprecated =
+  (since: number, successor: (params: Record<string, string>) => string): RequestHandler<Record<string, string>> =>
+  (req, res, next) => {
+    res.setHeader('Deprecation', `@${since}`);
+    res.setHeader('Link', `<${successor(req.params)}>; rel="successor-version"`);
+    next();
+  };
 
-const deprecatedMembersRoute: RequestHandler<Record<string, string>> = (req, res, next) => {
-  const slug = req.params.eventSlug || req.params.collectiveSlug;
-  const format = req.params.format.toLowerCase();
-  res.setHeader('Deprecation', `@${DEPRECATED_SINCE}`);
-  res.setHeader('Link', `</v2/${slug}/contributors.${format}>; rel="successor-version"`);
-  next();
-};
+// The v1 members endpoints: `/v2/:slug/contributors.(json|csv)` replaces them
+const deprecatedMembersRoute = deprecated(
+  Date.UTC(2026, 10, 23) / 1000, // 2026-11-23
+  (params) => `/v2/${params.eventSlug || params.collectiveSlug}/contributors.${params.format.toLowerCase()}`,
+);
+
+// The v1 transactions endpoint: `/v2/:slug/transactions.json` replaces it
+const deprecatedTransactionsRoute = deprecated(
+  Date.UTC(2026, 10, 30) / 1000, // 2026-11-30
+  (params) => `/v2/${params.collectiveSlug}/transactions.json`,
+);
 
 export const loadRoutes = (app: Express) => {
   app.use(cors());
@@ -73,7 +83,12 @@ export const loadRoutes = (app: Express) => {
   /* API v1 */
 
   // Get transactions of a collective given its slug.
-  app.get('/v1/collectives/:collectiveSlug/transactions', requireApiKey, controllers.transactions.allTransactions);
+  app.get(
+    '/v1/collectives/:collectiveSlug/transactions',
+    deprecatedTransactionsRoute,
+    requireApiKey,
+    controllers.transactions.allTransactions,
+  );
 
   /* API v2 */
 

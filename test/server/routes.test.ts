@@ -123,6 +123,19 @@ describe('routes', () => {
     );
   });
 
+  describe('deprecated transactions endpoint', () => {
+    test('GET /v1/collectives/example/transactions', async () => {
+      const response = await inject(app, { url: '/v1/collectives/example/transactions?limit=10' });
+      expect(response.headers['deprecation']).toBe('@1795996800');
+      expect(response.headers['link']).toBe('</v2/example/transactions.json>; rel="successor-version"');
+    });
+
+    test('GET /v2/example/transactions.json is not deprecated', async () => {
+      const response = await inject(app, { url: '/v2/example/transactions.json' });
+      expect(response.headers['deprecation']).toBeUndefined();
+    });
+  });
+
   describe.each([
     ['original case', false, ''],
     ['trailing slash', false, '/'],
