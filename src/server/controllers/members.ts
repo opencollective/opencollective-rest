@@ -103,7 +103,7 @@ export async function list(
     currency: 'transactions[0].currency',
     lastTransactionAt: (r: MemberRow) => {
       const lastTransaction = r.transactions?.[0];
-      return moment(lastTransaction && new Date(lastTransaction.createdAt)).format('YYYY-MM-DD HH:mm');
+      return lastTransaction ? moment(new Date(lastTransaction.createdAt)).format('YYYY-MM-DD HH:mm') : null;
     },
     lastTransactionAmount: (r: MemberRow) => (get(r, 'transactions[0].amount') || 0) / 100,
     profile: (r: MemberRow) => (r.member.slug ? `${process.env.WEBSITE_URL}/${r.member.slug}` : null),

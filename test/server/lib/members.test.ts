@@ -10,7 +10,7 @@ jest.mock('../../../src/server/lib/graphql', () => ({
 const graphqlRequestMock = graphqlRequest as jest.Mock;
 
 const individual = {
-  id: 'mem_aaaa',
+  legacyId: 101,
   createdAt: '2026-01-02T03:04:05.000Z',
   role: 'BACKER',
   isActive: true,
@@ -35,7 +35,7 @@ const individual = {
 };
 
 const organization = {
-  id: 'mem_bbbb',
+  legacyId: 102,
   createdAt: '2026-02-03T00:00:00.000Z',
   role: 'BACKER',
   isActive: false,
@@ -54,7 +54,7 @@ const organization = {
   },
 };
 
-const incognito = { ...individual, id: 'mem_cccc', tier: null, account: null };
+const incognito = { ...individual, legacyId: 103, tier: null, account: null };
 
 const membersOf = (...nodes: unknown[]) => ({ account: { members: { nodes } } });
 
@@ -70,7 +70,7 @@ describe('members endpoint on GraphQL v2', () => {
     expect(response.statusCode).toBe(200);
     expect(JSON.parse(response.payload)).toEqual([
       {
-        MemberId: 'mem_aaaa',
+        MemberId: 101,
         createdAt: '2026-01-02 03:04',
         type: 'USER',
         role: 'BACKER',
@@ -92,10 +92,11 @@ describe('members endpoint on GraphQL v2', () => {
         website: 'https://jane.example',
       },
       expect.objectContaining({
-        MemberId: 'mem_bbbb',
+        MemberId: 102,
         type: 'ORGANIZATION',
         isActive: false,
         totalAmountDonated: 0,
+        lastTransactionAt: null,
         lastTransactionAmount: 0,
         // v1 had no email/newsletterOptIn for organizations, and `tier`/`currency` were missing without tier/transaction
         company: null,
@@ -103,7 +104,7 @@ describe('members endpoint on GraphQL v2', () => {
         twitter: null,
         github: null,
       }),
-      expect.objectContaining({ MemberId: 'mem_cccc', type: 'USER', name: 'Incognito', profile: null, image: null }),
+      expect.objectContaining({ MemberId: 103, type: 'USER', name: 'Incognito', profile: null, image: null }),
     ]);
     const organizationRow = JSON.parse(response.payload)[1];
     expect(organizationRow).not.toHaveProperty('email');
@@ -119,7 +120,7 @@ describe('members endpoint on GraphQL v2', () => {
       '"MemberId","createdAt","type","role","tier","isActive","totalAmountDonated","currency","lastTransactionAt","lastTransactionAmount","profile","name","company","description","image","email","newsletterOptIn","twitter","github","website"',
     );
     expect(response.payload.split('\n')[1]).toContain(
-      '"mem_aaaa","2026-01-02 03:04","USER","BACKER","Backer","true","123.45","EUR"',
+      '"101","2026-01-02 03:04","USER","BACKER","Backer","true","123.45","EUR"',
     );
   });
 

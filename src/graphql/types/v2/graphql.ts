@@ -11358,7 +11358,7 @@ export type AccountMembersQuery = {
     | {
         members: {
           nodes: Array<{
-            id: string;
+            legacyId: number;
             createdAt: any;
             role: MemberRole;
             isActive: boolean;
@@ -11545,7 +11545,7 @@ export type AccountMembersQuery = {
     | {
         members: {
           nodes: Array<{
-            id: string;
+            legacyId: number;
             createdAt: any;
             role: MemberRole;
             isActive: boolean;
@@ -11732,7 +11732,7 @@ export type AccountMembersQuery = {
     | {
         members: {
           nodes: Array<{
-            id: string;
+            legacyId: number;
             createdAt: any;
             role: MemberRole;
             isActive: boolean;
@@ -11919,7 +11919,7 @@ export type AccountMembersQuery = {
     | {
         members: {
           nodes: Array<{
-            id: string;
+            legacyId: number;
             createdAt: any;
             role: MemberRole;
             isActive: boolean;
@@ -12106,7 +12106,7 @@ export type AccountMembersQuery = {
     | {
         members: {
           nodes: Array<{
-            id: string;
+            legacyId: number;
             createdAt: any;
             role: MemberRole;
             isActive: boolean;
@@ -12293,7 +12293,7 @@ export type AccountMembersQuery = {
     | {
         members: {
           nodes: Array<{
-            id: string;
+            legacyId: number;
             createdAt: any;
             role: MemberRole;
             isActive: boolean;
@@ -12480,7 +12480,7 @@ export type AccountMembersQuery = {
     | {
         members: {
           nodes: Array<{
-            id: string;
+            legacyId: number;
             createdAt: any;
             role: MemberRole;
             isActive: boolean;
@@ -12667,7 +12667,7 @@ export type AccountMembersQuery = {
     | {
         members: {
           nodes: Array<{
-            id: string;
+            legacyId: number;
             createdAt: any;
             role: MemberRole;
             isActive: boolean;
@@ -12854,7 +12854,7 @@ export type AccountMembersQuery = {
     | {
         members: {
           nodes: Array<{
-            id: string;
+            legacyId: number;
             createdAt: any;
             role: MemberRole;
             isActive: boolean;
@@ -13041,7 +13041,7 @@ export type AccountMembersQuery = {
     | {
         members: {
           nodes: Array<{
-            id: string;
+            legacyId: number;
             createdAt: any;
             role: MemberRole;
             isActive: boolean;
@@ -18079,7 +18079,7 @@ export const AccountMembersDocument = {
                         selectionSet: {
                           kind: 'SelectionSet',
                           selections: [
-                            { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                            { kind: 'Field', name: { kind: 'Name', value: 'legacyId' } },
                             { kind: 'Field', name: { kind: 'Name', value: 'createdAt' } },
                             { kind: 'Field', name: { kind: 'Name', value: 'role' } },
                             { kind: 'Field', name: { kind: 'Name', value: 'isActive' } },
@@ -18237,6 +18237,11 @@ export const AccountTiersDocument = {
                             kind: 'Argument',
                             name: { kind: 'Name', value: 'limit' },
                             value: { kind: 'IntValue', value: '1000' },
+                          },
+                          {
+                            kind: 'Argument',
+                            name: { kind: 'Name', value: 'onlyValid' },
+                            value: { kind: 'BooleanValue', value: false },
                           },
                         ],
                         selectionSet: {

@@ -9,8 +9,8 @@ import { graphqlRequest } from './graphql';
 const MAX_LIMIT = 1000;
 
 export interface MemberRow {
-  // v2 only exposes an opaque string id for memberships (v1 had the numeric database id)
-  id: string;
+  // The numeric membership id, as v1 returned it
+  id: number;
   createdAt: string;
   role: string;
   stats: { totalDonations: number };
@@ -64,7 +64,7 @@ const membersQuery = gql`
         includeInherited: false
       ) {
         nodes {
-          id
+          legacyId
           createdAt
           role
           isActive
@@ -109,7 +109,7 @@ const tiersQuery = gql`
   query AccountTiers($slug: String) {
     account(slug: $slug) {
       ... on AccountWithContributions {
-        tiers(limit: 1000) {
+        tiers(limit: 1000, onlyValid: false) {
           nodes {
             id
             legacyId
@@ -130,7 +130,7 @@ export function mapMemberV2(member: MemberV2): MemberRow {
   const lastTransaction = account?.transactions?.nodes?.[0];
 
   return {
-    id: member.id,
+    id: member.legacyId,
     createdAt: member.createdAt,
     role: member.role,
     stats: { totalDonations: member.totalDonations.valueInCents ?? 0 },
