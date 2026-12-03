@@ -140,16 +140,16 @@ describe('null results', () => {
 
   describe('members', () => {
     it('returns a 404 when the collective is null', async () => {
-      requestSpy.mockResolvedValue({ Collective: null });
+      requestSpy.mockResolvedValue({ account: null });
       const response = await fetchResponseWithCacheBurst('/unknown/members.json');
       expect(response.statusCode).toBe(404);
     });
 
     it('returns an empty list for null members', async () => {
-      requestSpy.mockResolvedValue({ Collective: { currency: 'USD', members: null } });
+      requestSpy.mockResolvedValue({ account: { members: { nodes: null } } });
       expect(await fetchJsonWithCacheBurst('/railsgirlsatl/members.json')).toEqual([]);
 
-      requestSpy.mockResolvedValue({ Collective: { currency: 'USD', members: [null] } });
+      requestSpy.mockResolvedValue({ account: { members: { nodes: [null] } } });
       expect(await fetchJsonWithCacheBurst('/railsgirlsatl/members.json')).toEqual([]);
     });
   });

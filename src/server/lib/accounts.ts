@@ -88,7 +88,7 @@ export async function fetchCollective(collectiveSlug: string): Promise<Collectiv
 type EventV2 = MergeUnion<NonNullable<EventQuery['account']>>;
 
 // v2 `imageUrl` is `<images>/<slug>/<hash>/logo.png` for an uploaded image, `<images>/<slug>/logo.png` (default) otherwise
-function hasUploadedImage(imageUrl?: string | null): boolean {
+export function hasUploadedImage(imageUrl?: string | null): boolean {
   if (!imageUrl) {
     return false;
   }

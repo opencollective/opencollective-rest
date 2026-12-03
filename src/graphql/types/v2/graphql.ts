@@ -384,6 +384,19 @@ export type ManualPaymentProviderReferenceInput = {
   id: string;
 };
 
+/** All member roles */
+export type MemberRole =
+  | 'ACCOUNTANT'
+  | 'ADMIN'
+  | 'ATTENDEE'
+  | 'BACKER'
+  | 'COMMUNITY_MANAGER'
+  | 'CONNECTED_ACCOUNT'
+  | 'CONTRIBUTOR'
+  | 'FUNDRAISER'
+  | 'HOST'
+  | 'MEMBER';
+
 /** Possible fields you can use to order by */
 export type OrderByFieldType =
   /** The financial activity of the collective (number of transactions) */
@@ -447,6 +460,11 @@ export type OrderStatus =
   | 'REJECTED'
   | 'REQUIRE_CLIENT_CONFIRMATION';
 
+export type PaymentMethodReferenceInput = {
+  /** The id assigned to the payment method (ie: pm_xxxxxxxx) */
+  id?: string | null | undefined;
+};
+
 export type PaymentMethodService = 'OPENCOLLECTIVE' | 'PAYPAL' | 'STRIPE' | 'THEGIVINGBLOCK' | 'WISE';
 
 export type PaymentMethodType =
@@ -495,6 +513,11 @@ export type PaymentMethodType =
   | 'us_bank_account'
   | 'virtual_card';
 
+export type PayoutMethodReferenceInput = {
+  /** The id assigned to the payout method (ie: po_xxxxxxxx) */
+  id?: string | null | undefined;
+};
+
 export type PayoutMethodType = 'ACCOUNT_BALANCE' | 'BANK_ACCOUNT' | 'CREDIT_CARD' | 'OTHER' | 'PAYPAL' | 'STRIPE';
 
 export type RefundKind =
@@ -516,6 +539,18 @@ export type TaxType =
   /** European Value Added Tax */
   | 'VAT';
 
+export type TierReferenceInput = {
+  /** The id assigned to the Tier (ie: tier_xxxxxxxx) */
+  id?: string | null | undefined;
+  /** Pass this flag to reference the custom tier (/donate) */
+  isCustom?: boolean | null | undefined;
+  /**
+   * The DB id assigned to the Tier
+   * @deprecated 2026-02-25: use id
+   */
+  legacyId?: number | null | undefined;
+};
+
 export type TransactionKind =
   | 'ADDED_FUNDS'
   | 'APPLICATION_FEE'
@@ -536,6 +571,11 @@ export type TransactionKind =
 
 /** All transaction types */
 export type TransactionType = 'CREDIT' | 'DEBIT';
+
+export type VirtualCardReferenceInput = {
+  /** The public id identifying the virtual card (ie: vc_xxxxxxxx) */
+  id?: string | null | undefined;
+};
 
 export type ContributorsQueryVariables = Exact<{
   slug?: string | null | undefined;
@@ -6478,11 +6518,15 @@ export type AccountTransactionsQueryVariables = Exact<{
   order?: OrderReferenceInput | null | undefined;
   manualPaymentProvider?:
     Array<ManualPaymentProviderReferenceInput> | ManualPaymentProviderReferenceInput | null | undefined;
+  paymentMethod?:
+    Array<PaymentMethodReferenceInput | null | undefined> | PaymentMethodReferenceInput | null | undefined;
   paymentMethodService?: Array<PaymentMethodService | null | undefined> | PaymentMethodService | null | undefined;
   paymentMethodType?: Array<PaymentMethodType | null | undefined> | PaymentMethodType | null | undefined;
+  payoutMethod?: PayoutMethodReferenceInput | null | undefined;
   searchTerm?: string | null | undefined;
   slug?: string | null | undefined;
   type?: TransactionType | null | undefined;
+  virtualCard?: Array<VirtualCardReferenceInput | null | undefined> | VirtualCardReferenceInput | null | undefined;
 }>;
 
 export type AccountTransactionsQuery = {
@@ -8373,11 +8417,15 @@ export type HostTransactionsQueryVariables = Exact<{
   order?: OrderReferenceInput | null | undefined;
   manualPaymentProvider?:
     Array<ManualPaymentProviderReferenceInput> | ManualPaymentProviderReferenceInput | null | undefined;
+  paymentMethod?:
+    Array<PaymentMethodReferenceInput | null | undefined> | PaymentMethodReferenceInput | null | undefined;
   paymentMethodService?: Array<PaymentMethodService | null | undefined> | PaymentMethodService | null | undefined;
   paymentMethodType?: Array<PaymentMethodType | null | undefined> | PaymentMethodType | null | undefined;
+  payoutMethod?: PayoutMethodReferenceInput | null | undefined;
   searchTerm?: string | null | undefined;
   slug?: string | null | undefined;
   type?: TransactionType | null | undefined;
+  virtualCard?: Array<VirtualCardReferenceInput | null | undefined> | VirtualCardReferenceInput | null | undefined;
 }>;
 
 export type HostTransactionsQuery = {
@@ -11296,6 +11344,1944 @@ export type EventQuery = {
     | null;
 };
 
+export type AccountMembersQueryVariables = Exact<{
+  slug?: string | null | undefined;
+  limit: number;
+  offset: number;
+  role?: Array<MemberRole | null | undefined> | MemberRole | null | undefined;
+  accountType?: Array<AccountType | null | undefined> | AccountType | null | undefined;
+  tier?: TierReferenceInput | null | undefined;
+}>;
+
+export type AccountMembersQuery = {
+  account:
+    | {
+        members: {
+          nodes: Array<{
+            legacyId: number;
+            createdAt: any;
+            role: MemberRole;
+            isActive: boolean;
+            totalDonations: { valueInCents: number | null };
+            tier: { name: string | null } | null;
+            account:
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  company: string | null;
+                  email: string | null;
+                  newsletterOptIn: boolean | null;
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | null;
+          } | null> | null;
+        };
+      }
+    | {
+        members: {
+          nodes: Array<{
+            legacyId: number;
+            createdAt: any;
+            role: MemberRole;
+            isActive: boolean;
+            totalDonations: { valueInCents: number | null };
+            tier: { name: string | null } | null;
+            account:
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  company: string | null;
+                  email: string | null;
+                  newsletterOptIn: boolean | null;
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | null;
+          } | null> | null;
+        };
+      }
+    | {
+        members: {
+          nodes: Array<{
+            legacyId: number;
+            createdAt: any;
+            role: MemberRole;
+            isActive: boolean;
+            totalDonations: { valueInCents: number | null };
+            tier: { name: string | null } | null;
+            account:
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  company: string | null;
+                  email: string | null;
+                  newsletterOptIn: boolean | null;
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | null;
+          } | null> | null;
+        };
+      }
+    | {
+        members: {
+          nodes: Array<{
+            legacyId: number;
+            createdAt: any;
+            role: MemberRole;
+            isActive: boolean;
+            totalDonations: { valueInCents: number | null };
+            tier: { name: string | null } | null;
+            account:
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  company: string | null;
+                  email: string | null;
+                  newsletterOptIn: boolean | null;
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | null;
+          } | null> | null;
+        };
+      }
+    | {
+        members: {
+          nodes: Array<{
+            legacyId: number;
+            createdAt: any;
+            role: MemberRole;
+            isActive: boolean;
+            totalDonations: { valueInCents: number | null };
+            tier: { name: string | null } | null;
+            account:
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  company: string | null;
+                  email: string | null;
+                  newsletterOptIn: boolean | null;
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | null;
+          } | null> | null;
+        };
+      }
+    | {
+        members: {
+          nodes: Array<{
+            legacyId: number;
+            createdAt: any;
+            role: MemberRole;
+            isActive: boolean;
+            totalDonations: { valueInCents: number | null };
+            tier: { name: string | null } | null;
+            account:
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  company: string | null;
+                  email: string | null;
+                  newsletterOptIn: boolean | null;
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | null;
+          } | null> | null;
+        };
+      }
+    | {
+        members: {
+          nodes: Array<{
+            legacyId: number;
+            createdAt: any;
+            role: MemberRole;
+            isActive: boolean;
+            totalDonations: { valueInCents: number | null };
+            tier: { name: string | null } | null;
+            account:
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  company: string | null;
+                  email: string | null;
+                  newsletterOptIn: boolean | null;
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | null;
+          } | null> | null;
+        };
+      }
+    | {
+        members: {
+          nodes: Array<{
+            legacyId: number;
+            createdAt: any;
+            role: MemberRole;
+            isActive: boolean;
+            totalDonations: { valueInCents: number | null };
+            tier: { name: string | null } | null;
+            account:
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  company: string | null;
+                  email: string | null;
+                  newsletterOptIn: boolean | null;
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | null;
+          } | null> | null;
+        };
+      }
+    | {
+        members: {
+          nodes: Array<{
+            legacyId: number;
+            createdAt: any;
+            role: MemberRole;
+            isActive: boolean;
+            totalDonations: { valueInCents: number | null };
+            tier: { name: string | null } | null;
+            account:
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  company: string | null;
+                  email: string | null;
+                  newsletterOptIn: boolean | null;
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | null;
+          } | null> | null;
+        };
+      }
+    | {
+        members: {
+          nodes: Array<{
+            legacyId: number;
+            createdAt: any;
+            role: MemberRole;
+            isActive: boolean;
+            totalDonations: { valueInCents: number | null };
+            tier: { name: string | null } | null;
+            account:
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  company: string | null;
+                  email: string | null;
+                  newsletterOptIn: boolean | null;
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | {
+                  type: AccountType;
+                  slug: string;
+                  name: string | null;
+                  description: string | null;
+                  imageUrl: string | null;
+                  website: string | null;
+                  twitterHandle: string | null;
+                  githubHandle: string | null;
+                  transactions: {
+                    nodes: Array<
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | { createdAt: any; netAmount: { valueInCents: number | null; currency: Currency | null } }
+                      | null
+                    > | null;
+                  };
+                }
+              | null;
+          } | null> | null;
+        };
+      }
+    | null;
+};
+
+export type AccountTiersQueryVariables = Exact<{
+  slug?: string | null | undefined;
+  limit?: number | null | undefined;
+  offset?: number | null | undefined;
+}>;
+
+export type AccountTiersQuery = {
+  account:
+    | {
+        tiers: {
+          totalCount: number | null;
+          nodes: Array<{ id: string; legacyId: number; slug: string | null } | null> | null;
+        };
+      }
+    | {
+        tiers: {
+          totalCount: number | null;
+          nodes: Array<{ id: string; legacyId: number; slug: string | null } | null> | null;
+        };
+      }
+    | {
+        tiers: {
+          totalCount: number | null;
+          nodes: Array<{ id: string; legacyId: number; slug: string | null } | null> | null;
+        };
+      }
+    | {
+        tiers: {
+          totalCount: number | null;
+          nodes: Array<{ id: string; legacyId: number; slug: string | null } | null> | null;
+        };
+      }
+    | {
+        tiers: {
+          totalCount: number | null;
+          nodes: Array<{ id: string; legacyId: number; slug: string | null } | null> | null;
+        };
+      }
+    | {
+        tiers: {
+          totalCount: number | null;
+          nodes: Array<{ id: string; legacyId: number; slug: string | null } | null> | null;
+        };
+      }
+    | {
+        tiers: {
+          totalCount: number | null;
+          nodes: Array<{ id: string; legacyId: number; slug: string | null } | null> | null;
+        };
+      }
+    | Record<PropertyKey, never>
+    | null;
+};
+
 export const TransactionsFragmentFragmentDoc = {
   kind: 'Document',
   definitions: [
@@ -12735,6 +14721,14 @@ export const AccountTransactionsDocument = {
         },
         {
           kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'paymentMethod' } },
+          type: {
+            kind: 'ListType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'PaymentMethodReferenceInput' } },
+          },
+        },
+        {
+          kind: 'VariableDefinition',
           variable: { kind: 'Variable', name: { kind: 'Name', value: 'paymentMethodService' } },
           type: {
             kind: 'ListType',
@@ -12745,6 +14739,11 @@ export const AccountTransactionsDocument = {
           kind: 'VariableDefinition',
           variable: { kind: 'Variable', name: { kind: 'Name', value: 'paymentMethodType' } },
           type: { kind: 'ListType', type: { kind: 'NamedType', name: { kind: 'Name', value: 'PaymentMethodType' } } },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'payoutMethod' } },
+          type: { kind: 'NamedType', name: { kind: 'Name', value: 'PayoutMethodReferenceInput' } },
         },
         {
           kind: 'VariableDefinition',
@@ -12760,6 +14759,14 @@ export const AccountTransactionsDocument = {
           kind: 'VariableDefinition',
           variable: { kind: 'Variable', name: { kind: 'Name', value: 'type' } },
           type: { kind: 'NamedType', name: { kind: 'Name', value: 'TransactionType' } },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'virtualCard' } },
+          type: {
+            kind: 'ListType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'VirtualCardReferenceInput' } },
+          },
         },
       ],
       selectionSet: {
@@ -12905,6 +14912,11 @@ export const AccountTransactionsDocument = {
               },
               {
                 kind: 'Argument',
+                name: { kind: 'Name', value: 'paymentMethod' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'paymentMethod' } },
+              },
+              {
+                kind: 'Argument',
                 name: { kind: 'Name', value: 'paymentMethodService' },
                 value: { kind: 'Variable', name: { kind: 'Name', value: 'paymentMethodService' } },
               },
@@ -12915,6 +14927,11 @@ export const AccountTransactionsDocument = {
               },
               {
                 kind: 'Argument',
+                name: { kind: 'Name', value: 'payoutMethod' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'payoutMethod' } },
+              },
+              {
+                kind: 'Argument',
                 name: { kind: 'Name', value: 'searchTerm' },
                 value: { kind: 'Variable', name: { kind: 'Name', value: 'searchTerm' } },
               },
@@ -12922,6 +14939,11 @@ export const AccountTransactionsDocument = {
                 kind: 'Argument',
                 name: { kind: 'Name', value: 'type' },
                 value: { kind: 'Variable', name: { kind: 'Name', value: 'type' } },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'virtualCard' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'virtualCard' } },
               },
             ],
             selectionSet: {
@@ -13781,6 +15803,14 @@ export const HostTransactionsDocument = {
         },
         {
           kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'paymentMethod' } },
+          type: {
+            kind: 'ListType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'PaymentMethodReferenceInput' } },
+          },
+        },
+        {
+          kind: 'VariableDefinition',
           variable: { kind: 'Variable', name: { kind: 'Name', value: 'paymentMethodService' } },
           type: {
             kind: 'ListType',
@@ -13791,6 +15821,11 @@ export const HostTransactionsDocument = {
           kind: 'VariableDefinition',
           variable: { kind: 'Variable', name: { kind: 'Name', value: 'paymentMethodType' } },
           type: { kind: 'ListType', type: { kind: 'NamedType', name: { kind: 'Name', value: 'PaymentMethodType' } } },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'payoutMethod' } },
+          type: { kind: 'NamedType', name: { kind: 'Name', value: 'PayoutMethodReferenceInput' } },
         },
         {
           kind: 'VariableDefinition',
@@ -13806,6 +15841,14 @@ export const HostTransactionsDocument = {
           kind: 'VariableDefinition',
           variable: { kind: 'Variable', name: { kind: 'Name', value: 'type' } },
           type: { kind: 'NamedType', name: { kind: 'Name', value: 'TransactionType' } },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'virtualCard' } },
+          type: {
+            kind: 'ListType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'VirtualCardReferenceInput' } },
+          },
         },
       ],
       selectionSet: {
@@ -13951,6 +15994,11 @@ export const HostTransactionsDocument = {
               },
               {
                 kind: 'Argument',
+                name: { kind: 'Name', value: 'paymentMethod' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'paymentMethod' } },
+              },
+              {
+                kind: 'Argument',
                 name: { kind: 'Name', value: 'paymentMethodService' },
                 value: { kind: 'Variable', name: { kind: 'Name', value: 'paymentMethodService' } },
               },
@@ -13961,6 +16009,11 @@ export const HostTransactionsDocument = {
               },
               {
                 kind: 'Argument',
+                name: { kind: 'Name', value: 'payoutMethod' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'payoutMethod' } },
+              },
+              {
+                kind: 'Argument',
                 name: { kind: 'Name', value: 'searchTerm' },
                 value: { kind: 'Variable', name: { kind: 'Name', value: 'searchTerm' } },
               },
@@ -13968,6 +16021,11 @@ export const HostTransactionsDocument = {
                 kind: 'Argument',
                 name: { kind: 'Name', value: 'type' },
                 value: { kind: 'Variable', name: { kind: 'Name', value: 'type' } },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'virtualCard' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'virtualCard' } },
               },
             ],
             selectionSet: {
@@ -15959,3 +18017,312 @@ export const EventDocument = {
     },
   ],
 } as unknown as DocumentNode<EventQuery, EventQueryVariables>;
+export const AccountMembersDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'query',
+      name: { kind: 'Name', value: 'AccountMembers' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'slug' } },
+          type: { kind: 'NamedType', name: { kind: 'Name', value: 'String' } },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'limit' } },
+          type: { kind: 'NonNullType', type: { kind: 'NamedType', name: { kind: 'Name', value: 'Int' } } },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'offset' } },
+          type: { kind: 'NonNullType', type: { kind: 'NamedType', name: { kind: 'Name', value: 'Int' } } },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'role' } },
+          type: { kind: 'ListType', type: { kind: 'NamedType', name: { kind: 'Name', value: 'MemberRole' } } },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'accountType' } },
+          type: { kind: 'ListType', type: { kind: 'NamedType', name: { kind: 'Name', value: 'AccountType' } } },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'tier' } },
+          type: { kind: 'NamedType', name: { kind: 'Name', value: 'TierReferenceInput' } },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'account' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'slug' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'slug' } },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'members' },
+                  arguments: [
+                    {
+                      kind: 'Argument',
+                      name: { kind: 'Name', value: 'limit' },
+                      value: { kind: 'Variable', name: { kind: 'Name', value: 'limit' } },
+                    },
+                    {
+                      kind: 'Argument',
+                      name: { kind: 'Name', value: 'offset' },
+                      value: { kind: 'Variable', name: { kind: 'Name', value: 'offset' } },
+                    },
+                    {
+                      kind: 'Argument',
+                      name: { kind: 'Name', value: 'role' },
+                      value: { kind: 'Variable', name: { kind: 'Name', value: 'role' } },
+                    },
+                    {
+                      kind: 'Argument',
+                      name: { kind: 'Name', value: 'accountType' },
+                      value: { kind: 'Variable', name: { kind: 'Name', value: 'accountType' } },
+                    },
+                    {
+                      kind: 'Argument',
+                      name: { kind: 'Name', value: 'tier' },
+                      value: { kind: 'Variable', name: { kind: 'Name', value: 'tier' } },
+                    },
+                    {
+                      kind: 'Argument',
+                      name: { kind: 'Name', value: 'includeInherited' },
+                      value: { kind: 'BooleanValue', value: false },
+                    },
+                  ],
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'nodes' },
+                        selectionSet: {
+                          kind: 'SelectionSet',
+                          selections: [
+                            { kind: 'Field', name: { kind: 'Name', value: 'legacyId' } },
+                            { kind: 'Field', name: { kind: 'Name', value: 'createdAt' } },
+                            { kind: 'Field', name: { kind: 'Name', value: 'role' } },
+                            { kind: 'Field', name: { kind: 'Name', value: 'isActive' } },
+                            {
+                              kind: 'Field',
+                              name: { kind: 'Name', value: 'totalDonations' },
+                              selectionSet: {
+                                kind: 'SelectionSet',
+                                selections: [{ kind: 'Field', name: { kind: 'Name', value: 'valueInCents' } }],
+                              },
+                            },
+                            {
+                              kind: 'Field',
+                              name: { kind: 'Name', value: 'tier' },
+                              selectionSet: {
+                                kind: 'SelectionSet',
+                                selections: [{ kind: 'Field', name: { kind: 'Name', value: 'name' } }],
+                              },
+                            },
+                            {
+                              kind: 'Field',
+                              name: { kind: 'Name', value: 'account' },
+                              selectionSet: {
+                                kind: 'SelectionSet',
+                                selections: [
+                                  { kind: 'Field', name: { kind: 'Name', value: 'type' } },
+                                  { kind: 'Field', name: { kind: 'Name', value: 'slug' } },
+                                  { kind: 'Field', name: { kind: 'Name', value: 'name' } },
+                                  { kind: 'Field', name: { kind: 'Name', value: 'description' } },
+                                  { kind: 'Field', name: { kind: 'Name', value: 'imageUrl' } },
+                                  { kind: 'Field', name: { kind: 'Name', value: 'website' } },
+                                  { kind: 'Field', name: { kind: 'Name', value: 'twitterHandle' } },
+                                  { kind: 'Field', name: { kind: 'Name', value: 'githubHandle' } },
+                                  {
+                                    kind: 'InlineFragment',
+                                    typeCondition: { kind: 'NamedType', name: { kind: 'Name', value: 'Individual' } },
+                                    selectionSet: {
+                                      kind: 'SelectionSet',
+                                      selections: [
+                                        { kind: 'Field', name: { kind: 'Name', value: 'company' } },
+                                        { kind: 'Field', name: { kind: 'Name', value: 'email' } },
+                                        { kind: 'Field', name: { kind: 'Name', value: 'newsletterOptIn' } },
+                                      ],
+                                    },
+                                  },
+                                  {
+                                    kind: 'Field',
+                                    name: { kind: 'Name', value: 'transactions' },
+                                    arguments: [
+                                      {
+                                        kind: 'Argument',
+                                        name: { kind: 'Name', value: 'limit' },
+                                        value: { kind: 'IntValue', value: '1' },
+                                      },
+                                      {
+                                        kind: 'Argument',
+                                        name: { kind: 'Name', value: 'fromAccount' },
+                                        value: {
+                                          kind: 'ObjectValue',
+                                          fields: [
+                                            {
+                                              kind: 'ObjectField',
+                                              name: { kind: 'Name', value: 'slug' },
+                                              value: { kind: 'Variable', name: { kind: 'Name', value: 'slug' } },
+                                            },
+                                          ],
+                                        },
+                                      },
+                                    ],
+                                    selectionSet: {
+                                      kind: 'SelectionSet',
+                                      selections: [
+                                        {
+                                          kind: 'Field',
+                                          name: { kind: 'Name', value: 'nodes' },
+                                          selectionSet: {
+                                            kind: 'SelectionSet',
+                                            selections: [
+                                              { kind: 'Field', name: { kind: 'Name', value: 'createdAt' } },
+                                              {
+                                                kind: 'Field',
+                                                name: { kind: 'Name', value: 'netAmount' },
+                                                selectionSet: {
+                                                  kind: 'SelectionSet',
+                                                  selections: [
+                                                    { kind: 'Field', name: { kind: 'Name', value: 'valueInCents' } },
+                                                    { kind: 'Field', name: { kind: 'Name', value: 'currency' } },
+                                                  ],
+                                                },
+                                              },
+                                            ],
+                                          },
+                                        },
+                                      ],
+                                    },
+                                  },
+                                ],
+                              },
+                            },
+                          ],
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<AccountMembersQuery, AccountMembersQueryVariables>;
+export const AccountTiersDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'query',
+      name: { kind: 'Name', value: 'AccountTiers' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'slug' } },
+          type: { kind: 'NamedType', name: { kind: 'Name', value: 'String' } },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'limit' } },
+          type: { kind: 'NamedType', name: { kind: 'Name', value: 'Int' } },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'offset' } },
+          type: { kind: 'NamedType', name: { kind: 'Name', value: 'Int' } },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'account' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'slug' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'slug' } },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                {
+                  kind: 'InlineFragment',
+                  typeCondition: { kind: 'NamedType', name: { kind: 'Name', value: 'AccountWithContributions' } },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'tiers' },
+                        arguments: [
+                          {
+                            kind: 'Argument',
+                            name: { kind: 'Name', value: 'limit' },
+                            value: { kind: 'Variable', name: { kind: 'Name', value: 'limit' } },
+                          },
+                          {
+                            kind: 'Argument',
+                            name: { kind: 'Name', value: 'offset' },
+                            value: { kind: 'Variable', name: { kind: 'Name', value: 'offset' } },
+                          },
+                          {
+                            kind: 'Argument',
+                            name: { kind: 'Name', value: 'onlyValid' },
+                            value: { kind: 'BooleanValue', value: false },
+                          },
+                        ],
+                        selectionSet: {
+                          kind: 'SelectionSet',
+                          selections: [
+                            { kind: 'Field', name: { kind: 'Name', value: 'totalCount' } },
+                            {
+                              kind: 'Field',
+                              name: { kind: 'Name', value: 'nodes' },
+                              selectionSet: {
+                                kind: 'SelectionSet',
+                                selections: [
+                                  { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                                  { kind: 'Field', name: { kind: 'Name', value: 'legacyId' } },
+                                  { kind: 'Field', name: { kind: 'Name', value: 'slug' } },
+                                ],
+                              },
+                            },
+                          ],
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<AccountTiersQuery, AccountTiersQueryVariables>;

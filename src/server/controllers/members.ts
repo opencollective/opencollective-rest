@@ -1,10 +1,8 @@
 import type { NextFunction, Request, Response } from 'express';
-import gqlV1 from 'graphql-tag';
 import { get } from 'lodash';
 import moment from 'moment';
 
-import type { CollectiveMembersQuery } from '../../graphql/types/v1/graphql';
-import { graphqlRequest } from '../lib/graphql';
+import { fetchMembers, type MemberRow, type MembersFilters } from '../lib/members';
 import { json2csv } from '../lib/utils';
 import { logger } from '../logger';
 
@@ -25,18 +23,6 @@ type MembersQuery = Record<string, string> & {
   offset?: string;
 };
 
-type MemberRow = NonNullable<NonNullable<NonNullable<CollectiveMembersQuery['Collective']>['members']>[number]>;
-
-type MembersVariables = {
-  collectiveSlug?: string;
-  limit?: number;
-  role?: string;
-  tierSlug?: string;
-  backerType?: string;
-  tierId?: number;
-  offset?: number;
-};
-
 export async function list(
   req: Request<MembersParams, unknown, unknown, MembersQuery>,
   res: Response,
@@ -44,7 +30,7 @@ export async function list(
 ): Promise<Response | void> {
   const { collectiveSlug, eventSlug, role, tierSlug } = req.params;
 
-  let backerType;
+  let backerType: MembersFilters['type'];
   switch (req.params.backerType) {
     case 'users':
       backerType = 'USER';
@@ -53,7 +39,7 @@ export async function list(
       backerType = 'ORGANIZATION';
       break;
     default:
-      backerType = null;
+      backerType = undefined;
       break;
   }
 
@@ -71,99 +57,40 @@ export async function list(
     headers['Personal-Token'] = personalToken;
   }
 
-  const query = gqlV1 /* GraphQL */ `
-    query CollectiveMembers(
-      $collectiveSlug: String
-      $backerType: String
-      $tierSlug: String
-      $tierId: Int
-      $limit: Int
-      $offset: Int
-      $role: String
-    ) {
-      Collective(slug: $collectiveSlug) {
-        currency
-
-        members(type: $backerType, role: $role, tierSlug: $tierSlug, TierId: $tierId, limit: $limit, offset: $offset) {
-          id
-          createdAt
-          role
-          stats {
-            totalDonations
-          }
-          transactions(limit: 1) {
-            createdAt
-            amount
-            currency
-          }
-          isActive
-          member {
-            type
-            slug
-            name
-            company
-            description
-            image
-            website
-            twitterHandle
-            githubHandle
-            connectedAccounts {
-              id
-              service
-              username
-            }
-            ... on User {
-              email
-              newsletterOptIn
-            }
-          }
-          tier {
-            interval
-            name
-          }
-        }
-      }
-    }
-  `;
-  const vars: MembersVariables = { collectiveSlug: eventSlug || collectiveSlug, limit: 1000 };
+  const filters: MembersFilters = { slug: eventSlug || collectiveSlug, limit: 1000, headers };
   if (role === 'attendees') {
-    vars.role = 'ATTENDEE';
+    filters.role = 'ATTENDEE';
   }
   if (role === 'organizers') {
-    vars.role = 'ADMIN';
+    filters.role = 'ADMIN';
   }
   if (tierSlug) {
-    vars.tierSlug = tierSlug;
+    filters.tierSlug = tierSlug;
   }
   if (backerType) {
-    vars.backerType = backerType;
+    filters.type = backerType;
   }
   if (req.query.TierId) {
-    vars.tierId = Number(req.query.TierId);
+    filters.tierId = Number(req.query.TierId);
   }
   if (req.query.limit) {
-    vars.limit = Number(req.query.limit);
+    filters.limit = Number(req.query.limit);
   }
   if (req.query.offset) {
-    vars.offset = Number(req.query.offset);
+    filters.offset = Number(req.query.offset);
   }
 
-  let result: CollectiveMembersQuery;
+  let members: MemberRow[];
   try {
-    result = await graphqlRequest<CollectiveMembersQuery>(query, vars, { headers });
+    members = await fetchMembers(filters);
   } catch (err) {
     // Everything thrown by the GraphQL client is an Error
-    if ((err as Error).message.match(/No collective found/)) {
+    if ((err as Error).message.match(/No collective found|Account Not Found/)) {
       return res.status(404).send('Not found');
     }
     logger.debug('>>> members.list error', err);
     return next(err);
   }
-
-  if (!result.Collective) {
-    return res.status(404).send('Not found');
-  }
-  const members = (result.Collective.members ?? []).filter((member): member is MemberRow => member !== null);
 
   const mapping: Record<string, string | ((row: MemberRow) => unknown)> = {
     MemberId: 'id',
@@ -176,10 +103,10 @@ export async function list(
     currency: 'transactions[0].currency',
     lastTransactionAt: (r: MemberRow) => {
       const lastTransaction = r.transactions?.[0];
-      return moment(lastTransaction && new Date(lastTransaction.createdAt)).format('YYYY-MM-DD HH:mm');
+      return lastTransaction ? moment(new Date(lastTransaction.createdAt)).format('YYYY-MM-DD HH:mm') : null;
     },
     lastTransactionAmount: (r: MemberRow) => (get(r, 'transactions[0].amount') || 0) / 100,
-    profile: (r: MemberRow) => `${process.env.WEBSITE_URL}/${r.member?.slug}`,
+    profile: (r: MemberRow) => (r.member.slug ? `${process.env.WEBSITE_URL}/${r.member.slug}` : null),
     name: 'member.name',
     company: 'member.company',
     description: 'member.description',
@@ -187,14 +114,13 @@ export async function list(
     email: 'member.email',
     newsletterOptIn: 'member.newsletterOptIn',
     twitter: (r: MemberRow) => {
-      return r.member?.twitterHandle ? `https://twitter.com/${r.member.twitterHandle}` : null;
+      return r.member.twitterHandle ? `https://twitter.com/${r.member.twitterHandle}` : null;
     },
     github: (r: MemberRow) => {
-      if (r.member?.githubHandle) {
+      if (r.member.githubHandle) {
         return `https://github.com/${r.member.githubHandle}`;
       }
-      const githubAccount = (r.member?.connectedAccounts || []).find((c) => c?.service === 'github');
-      return githubAccount ? `https://github.com/${githubAccount.username}` : null;
+      return null;
     },
     website: 'member.website',
   };
