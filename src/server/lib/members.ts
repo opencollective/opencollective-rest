@@ -105,11 +105,14 @@ const membersQuery = gql`
   }
 `;
 
+const TIERS_PAGE_SIZE = 1000;
+
 const tiersQuery = gql`
-  query AccountTiers($slug: String) {
+  query AccountTiers($slug: String, $limit: Int, $offset: Int) {
     account(slug: $slug) {
       ... on AccountWithContributions {
-        tiers(limit: 1000, onlyValid: false) {
+        tiers(limit: $limit, offset: $offset, onlyValid: false) {
+          totalCount
           nodes {
             id
             legacyId
@@ -187,16 +190,23 @@ async function getTierReference(
     return filters.tierId ? { legacyId: filters.tierId } : undefined;
   }
 
-  const result = await graphqlRequest<AccountTiersQuery>(
-    tiersQuery,
-    { slug: filters.slug },
-    { version: 'v2', headers: filters.headers },
-  );
-  if (!result.account) {
-    throw new Error('Account Not Found');
+  // Read the tiers page by page until the slug is found: v2 has no tier lookup by slug
+  let tier: { id: string; legacyId: number; slug: string | null } | null | undefined;
+  for (let offset = 0; !tier; offset += TIERS_PAGE_SIZE) {
+    const result = await graphqlRequest<AccountTiersQuery>(
+      tiersQuery,
+      { slug: filters.slug, limit: TIERS_PAGE_SIZE, offset },
+      { version: 'v2', headers: filters.headers },
+    );
+    if (!result.account) {
+      throw new Error('Account Not Found');
+    }
+    const page = 'tiers' in result.account ? result.account.tiers : null;
+    tier = page?.nodes?.find((t) => t?.slug === filters.tierSlug);
+    if (!page || offset + TIERS_PAGE_SIZE >= (page.totalCount ?? 0)) {
+      break;
+    }
   }
-  const tiers = ('tiers' in result.account ? result.account.tiers?.nodes : []) ?? [];
-  const tier = tiers.find((t) => t?.slug === filters.tierSlug);
   if (!tier || (filters.tierId && filters.tierId !== tier.legacyId)) {
     return null;
   }

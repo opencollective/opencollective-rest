@@ -13230,17 +13230,54 @@ export type AccountMembersQuery = {
 
 export type AccountTiersQueryVariables = Exact<{
   slug?: string | null | undefined;
+  limit?: number | null | undefined;
+  offset?: number | null | undefined;
 }>;
 
 export type AccountTiersQuery = {
   account:
-    | { tiers: { nodes: Array<{ id: string; legacyId: number; slug: string | null } | null> | null } }
-    | { tiers: { nodes: Array<{ id: string; legacyId: number; slug: string | null } | null> | null } }
-    | { tiers: { nodes: Array<{ id: string; legacyId: number; slug: string | null } | null> | null } }
-    | { tiers: { nodes: Array<{ id: string; legacyId: number; slug: string | null } | null> | null } }
-    | { tiers: { nodes: Array<{ id: string; legacyId: number; slug: string | null } | null> | null } }
-    | { tiers: { nodes: Array<{ id: string; legacyId: number; slug: string | null } | null> | null } }
-    | { tiers: { nodes: Array<{ id: string; legacyId: number; slug: string | null } | null> | null } }
+    | {
+        tiers: {
+          totalCount: number | null;
+          nodes: Array<{ id: string; legacyId: number; slug: string | null } | null> | null;
+        };
+      }
+    | {
+        tiers: {
+          totalCount: number | null;
+          nodes: Array<{ id: string; legacyId: number; slug: string | null } | null> | null;
+        };
+      }
+    | {
+        tiers: {
+          totalCount: number | null;
+          nodes: Array<{ id: string; legacyId: number; slug: string | null } | null> | null;
+        };
+      }
+    | {
+        tiers: {
+          totalCount: number | null;
+          nodes: Array<{ id: string; legacyId: number; slug: string | null } | null> | null;
+        };
+      }
+    | {
+        tiers: {
+          totalCount: number | null;
+          nodes: Array<{ id: string; legacyId: number; slug: string | null } | null> | null;
+        };
+      }
+    | {
+        tiers: {
+          totalCount: number | null;
+          nodes: Array<{ id: string; legacyId: number; slug: string | null } | null> | null;
+        };
+      }
+    | {
+        tiers: {
+          totalCount: number | null;
+          nodes: Array<{ id: string; legacyId: number; slug: string | null } | null> | null;
+        };
+      }
     | Record<PropertyKey, never>
     | null;
 };
@@ -18206,6 +18243,16 @@ export const AccountTiersDocument = {
           variable: { kind: 'Variable', name: { kind: 'Name', value: 'slug' } },
           type: { kind: 'NamedType', name: { kind: 'Name', value: 'String' } },
         },
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'limit' } },
+          type: { kind: 'NamedType', name: { kind: 'Name', value: 'Int' } },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'offset' } },
+          type: { kind: 'NamedType', name: { kind: 'Name', value: 'Int' } },
+        },
       ],
       selectionSet: {
         kind: 'SelectionSet',
@@ -18236,7 +18283,12 @@ export const AccountTiersDocument = {
                           {
                             kind: 'Argument',
                             name: { kind: 'Name', value: 'limit' },
-                            value: { kind: 'IntValue', value: '1000' },
+                            value: { kind: 'Variable', name: { kind: 'Name', value: 'limit' } },
+                          },
+                          {
+                            kind: 'Argument',
+                            name: { kind: 'Name', value: 'offset' },
+                            value: { kind: 'Variable', name: { kind: 'Name', value: 'offset' } },
                           },
                           {
                             kind: 'Argument',
@@ -18247,6 +18299,7 @@ export const AccountTiersDocument = {
                         selectionSet: {
                           kind: 'SelectionSet',
                           selections: [
+                            { kind: 'Field', name: { kind: 'Name', value: 'totalCount' } },
                             {
                               kind: 'Field',
                               name: { kind: 'Name', value: 'nodes' },

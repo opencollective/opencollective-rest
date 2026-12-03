@@ -157,6 +157,21 @@ describe('members endpoint on GraphQL v2', () => {
     expect(graphqlRequestMock).toHaveBeenCalledTimes(1);
   });
 
+  test('reads the next page of tiers when the slug is not on the first one', async () => {
+    const firstPage = Array.from({ length: 1000 }, (_, i) => ({ id: `tier_${i}`, legacyId: i, slug: `tier-${i}` }));
+    graphqlRequestMock
+      .mockResolvedValueOnce({ account: { tiers: { totalCount: 1001, nodes: firstPage } } })
+      .mockResolvedValueOnce({
+        account: { tiers: { totalCount: 1001, nodes: [{ id: 'tier_last', legacyId: 1000, slug: 'last' }] } },
+      })
+      .mockResolvedValueOnce(membersOf(individual));
+    const response = await inject(app, { url: '/coll/tiers/last/all.json' });
+    expect(response.statusCode).toBe(200);
+    expect(graphqlRequestMock.mock.calls[0][1]).toMatchObject({ offset: 0, limit: 1000 });
+    expect(graphqlRequestMock.mock.calls[1][1]).toMatchObject({ offset: 1000, limit: 1000 });
+    expect(graphqlRequestMock.mock.calls[2][1]).toMatchObject({ tier: { id: 'tier_last' } });
+  });
+
   test('forwards the credentials and answers 404 for an unknown account', async () => {
     graphqlRequestMock.mockResolvedValue({ account: null });
     const response = await inject(app, { url: '/unknown/members.json', headers: { 'api-key': 'secret' } });
