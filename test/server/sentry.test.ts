@@ -1,3 +1,4 @@
+import { ServerError } from '@apollo/client/errors';
 import { inject } from 'light-my-request';
 
 import app from '../../src/server/app';
@@ -5,6 +6,7 @@ import {
   checkIfSentryConfigured,
   redactSensitiveDataFromRequest,
   reportErrorToSentry,
+  shouldReportExpressError,
 } from '../../src/server/lib/sentry';
 
 describe('sentry global error handling', () => {
@@ -58,5 +60,29 @@ describe('sentry global error handling', () => {
     expect(redacted?.headers?.['content-type']).toBe('application/json');
     expect(redacted?.['query_string']).toMatchObject({ apiKey: '[Filtered]', key: '[Filtered]', slug: 'test' });
     expect(JSON.parse(String(redacted?.data))).toMatchObject({ personalToken: '[Filtered]', slug: 'test' });
+  });
+
+  describe('shouldReportExpressError', () => {
+    const serverError = (status: number) =>
+      new ServerError(`Response not successful: Received status code ${status}`, {
+        response: { status } as Response,
+        bodyText: '',
+      });
+
+    test('does not report the API being unavailable', () => {
+      expect(shouldReportExpressError(serverError(502))).toBe(false);
+      expect(shouldReportExpressError(serverError(503))).toBe(false);
+      expect(shouldReportExpressError(serverError(504))).toBe(false);
+    });
+
+    test('reports other API server errors', () => {
+      expect(shouldReportExpressError(serverError(500))).toBe(true);
+    });
+
+    test('reports 5xx errors and ignores 4xx errors', () => {
+      expect(shouldReportExpressError(new Error('boom'))).toBe(true);
+      expect(shouldReportExpressError(Object.assign(new Error('unavailable'), { status: 503 }))).toBe(true);
+      expect(shouldReportExpressError(Object.assign(new Error('not found'), { status: 404 }))).toBe(false);
+    });
   });
 });
