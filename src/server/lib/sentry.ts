@@ -28,6 +28,13 @@ export type CaptureErrorParams = {
 const SENSITIVE_KEY_PATTERN =
   /authorization|api[-_]?key|personal[-_]?token|cookie|set-cookie|token|secret|password|(?:^|[-_])key$/i;
 
+// Credentials passed as URL parameters, e.g. in a FetchError message (`request to <url> failed`) or a breadcrumb URL
+const SENSITIVE_URL_PARAM_PATTERN = /([?&](?:api[-_]?key|personal[-_]?token|access[-_]?token|token)=)[^&\s#"'`]+/gi;
+
+export const redactSecretsFromString = <T>(value: T): T => {
+  return (typeof value === 'string' ? value.replace(SENSITIVE_URL_PARAM_PATTERN, '$1[Filtered]') : value) as T;
+};
+
 export const isValidDebugSentryKey = (provided: unknown): boolean => {
   const expected = process.env.DEBUG_SENTRY_KEY;
   if (!expected || typeof provided !== 'string' || !provided) {
@@ -93,6 +100,10 @@ export const redactSensitiveDataFromRequest = (
     request.cookies = redactObject(request.cookies) as RequestEventData['cookies'];
   }
 
+  if (request.url) {
+    request.url = redactSecretsFromString(request.url);
+  }
+
   if (request['query_string']) {
     const parsed =
       typeof request['query_string'] === 'string'
@@ -103,6 +114,27 @@ export const redactSensitiveDataFromRequest = (
   }
 
   return request;
+};
+
+/**
+ * Removes credentials from the free-text parts of an event (messages, exception values, breadcrumbs) and its request.
+ */
+export const redactSensitiveDataFromEvent = <T extends Sentry.Event>(event: T): T => {
+  event.request = redactSensitiveDataFromRequest(event.request);
+  event.message = redactSecretsFromString(event.message);
+  if (event.transaction) {
+    event.transaction = redactSecretsFromString(event.transaction);
+  }
+  event.exception?.values?.forEach((exception) => {
+    exception.value = redactSecretsFromString(exception.value);
+  });
+  event.breadcrumbs?.forEach((breadcrumb) => {
+    breadcrumb.message = redactSecretsFromString(breadcrumb.message);
+    if (breadcrumb.data?.url) {
+      breadcrumb.data.url = redactSecretsFromString(breadcrumb.data.url);
+    }
+  });
+  return event;
 };
 
 Sentry.init({
@@ -124,12 +156,10 @@ Sentry.init({
     }),
   ]),
   beforeSend(event) {
-    event.request = redactSensitiveDataFromRequest(event.request);
-    return event;
+    return redactSensitiveDataFromEvent(event);
   },
   beforeSendTransaction(event) {
-    event.request = redactSensitiveDataFromRequest(event.request);
-    return event;
+    return redactSensitiveDataFromEvent(event);
   },
   tracesSampler: (samplingContext) => {
     if (!TRACES_SAMPLE_RATE || !samplingContext) {
