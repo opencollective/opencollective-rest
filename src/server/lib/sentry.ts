@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import querystring from 'querystring';
 
+import { ServerError } from '@apollo/client/errors';
 import type { RequestEventData } from '@sentry/node';
 import * as Sentry from '@sentry/node';
 import { nodeProfilingIntegration } from '@sentry/profiling-node';
@@ -33,6 +34,19 @@ const SENSITIVE_URL_PARAM_PATTERN = /([?&](?:api[-_]?key|personal[-_]?token|acce
 
 export const redactSecretsFromString = <T>(value: T): T => {
   return (typeof value === 'string' ? value.replace(SENSITIVE_URL_PARAM_PATTERN, '$1[Filtered]') : value) as T;
+};
+
+// The API is temporarily unavailable (deploy, restart, overload). It is monitored on its own, and the error status is
+// forwarded to the client, so there is nothing to act on in this service.
+const UPSTREAM_UNAVAILABLE_STATUSES = [502, 503, 504];
+
+export const shouldReportExpressError = (error: unknown): boolean => {
+  if (ServerError.is(error) && UPSTREAM_UNAVAILABLE_STATUSES.includes(error.statusCode)) {
+    return false;
+  }
+  const { status, statusCode } = (error ?? {}) as { status?: unknown; statusCode?: unknown };
+  const httpStatus = Number(status ?? statusCode ?? 500);
+  return Number.isInteger(httpStatus) ? httpStatus >= 500 : true;
 };
 
 export const isValidDebugSentryKey = (provided: unknown): boolean => {
@@ -147,12 +161,10 @@ Sentry.init({
   // Uncaught exceptions and unhandled rejections are reported by Sentry's default integrations.
   integrations: compact([
     PROFILES_SAMPLE_RATE > 0 && nodeProfilingIntegration(),
-    // Captures errors thrown in (or forwarded with next(err) from) Express handlers. Only 5xx are reported.
+    // Captures errors thrown in (or forwarded with next(err) from) Express handlers. Only 5xx are reported, except
+    // when the API is unavailable (see shouldReportExpressError).
     Sentry.expressIntegration({
-      shouldHandleError(error) {
-        const status = Number(error?.['status'] ?? error?.['statusCode'] ?? 500);
-        return Number.isInteger(status) ? status >= 500 : true;
-      },
+      shouldHandleError: shouldReportExpressError,
     }),
   ]),
   beforeSend(event) {
