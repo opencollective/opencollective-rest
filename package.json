@@ -12,7 +12,7 @@
     "npm": "11.x"
   },
   "dependencies": {
-    "@apollo/client": "4.3.8",
+    "@apollo/client": "4.3.9",
     "@babel/core": "8.1.5",
     "@babel/plugin-transform-typescript": "8.1.5",
     "@babel/preset-env": "8.1.5",
