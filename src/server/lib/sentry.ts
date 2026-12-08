@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import querystring from 'querystring';
 
+import { ServerError } from '@apollo/client/errors';
 import type { RequestEventData } from '@sentry/node';
 import * as Sentry from '@sentry/node';
 import { nodeProfilingIntegration } from '@sentry/profiling-node';
@@ -27,6 +28,26 @@ export type CaptureErrorParams = {
 
 const SENSITIVE_KEY_PATTERN =
   /authorization|api[-_]?key|personal[-_]?token|cookie|set-cookie|token|secret|password|(?:^|[-_])key$/i;
+
+// Credentials passed as URL parameters, e.g. in a FetchError message (`request to <url> failed`) or a breadcrumb URL
+const SENSITIVE_URL_PARAM_PATTERN = /([?&](?:api[-_]?key|personal[-_]?token|access[-_]?token|token)=)[^&\s#"'`]+/gi;
+
+export const redactSecretsFromString = <T>(value: T): T => {
+  return (typeof value === 'string' ? value.replace(SENSITIVE_URL_PARAM_PATTERN, '$1[Filtered]') : value) as T;
+};
+
+// The API is temporarily unavailable (deploy, restart, overload). It is monitored on its own, and the error status is
+// forwarded to the client, so there is nothing to act on in this service.
+const UPSTREAM_UNAVAILABLE_STATUSES = [502, 503, 504];
+
+export const shouldReportExpressError = (error: unknown): boolean => {
+  if (ServerError.is(error) && UPSTREAM_UNAVAILABLE_STATUSES.includes(error.statusCode)) {
+    return false;
+  }
+  const { status, statusCode } = (error ?? {}) as { status?: unknown; statusCode?: unknown };
+  const httpStatus = Number(status ?? statusCode ?? 500);
+  return Number.isInteger(httpStatus) ? httpStatus >= 500 : true;
+};
 
 export const isValidDebugSentryKey = (provided: unknown): boolean => {
   const expected = process.env.DEBUG_SENTRY_KEY;
@@ -93,6 +114,10 @@ export const redactSensitiveDataFromRequest = (
     request.cookies = redactObject(request.cookies) as RequestEventData['cookies'];
   }
 
+  if (request.url) {
+    request.url = redactSecretsFromString(request.url);
+  }
+
   if (request['query_string']) {
     const parsed =
       typeof request['query_string'] === 'string'
@@ -105,6 +130,27 @@ export const redactSensitiveDataFromRequest = (
   return request;
 };
 
+/**
+ * Removes credentials from the free-text parts of an event (messages, exception values, breadcrumbs) and its request.
+ */
+export const redactSensitiveDataFromEvent = <T extends Sentry.Event>(event: T): T => {
+  event.request = redactSensitiveDataFromRequest(event.request);
+  event.message = redactSecretsFromString(event.message);
+  if (event.transaction) {
+    event.transaction = redactSecretsFromString(event.transaction);
+  }
+  event.exception?.values?.forEach((exception) => {
+    exception.value = redactSecretsFromString(exception.value);
+  });
+  event.breadcrumbs?.forEach((breadcrumb) => {
+    breadcrumb.message = redactSecretsFromString(breadcrumb.message);
+    if (breadcrumb.data?.url) {
+      breadcrumb.data.url = redactSecretsFromString(breadcrumb.data.url);
+    }
+  });
+  return event;
+};
+
 Sentry.init({
   dsn: process.env.SENTRY_DSN,
   environment: process.env.OC_ENV || process.env.SENTRY_ENVIRONMENT || process.env.NODE_ENV || 'development',
@@ -115,21 +161,17 @@ Sentry.init({
   // Uncaught exceptions and unhandled rejections are reported by Sentry's default integrations.
   integrations: compact([
     PROFILES_SAMPLE_RATE > 0 && nodeProfilingIntegration(),
-    // Captures errors thrown in (or forwarded with next(err) from) Express handlers. Only 5xx are reported.
+    // Captures errors thrown in (or forwarded with next(err) from) Express handlers. Only 5xx are reported, except
+    // when the API is unavailable (see shouldReportExpressError).
     Sentry.expressIntegration({
-      shouldHandleError(error) {
-        const status = Number(error?.['status'] ?? error?.['statusCode'] ?? 500);
-        return Number.isInteger(status) ? status >= 500 : true;
-      },
+      shouldHandleError: shouldReportExpressError,
     }),
   ]),
   beforeSend(event) {
-    event.request = redactSensitiveDataFromRequest(event.request);
-    return event;
+    return redactSensitiveDataFromEvent(event);
   },
   beforeSendTransaction(event) {
-    event.request = redactSensitiveDataFromRequest(event.request);
-    return event;
+    return redactSensitiveDataFromEvent(event);
   },
   tracesSampler: (samplingContext) => {
     if (!TRACES_SAMPLE_RATE || !samplingContext) {
