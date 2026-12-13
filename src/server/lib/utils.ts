@@ -5,12 +5,12 @@ export const getBaseApiUrl = () => {
   return process.env.API_URL;
 };
 
-export const getGraphqlUrl = ({ apiKey, version }: { apiKey?: string; version?: string } = {}) => {
-  if (apiKey) {
-    return `${getBaseApiUrl()}/graphql/${version || 'v1'}?apiKey=${apiKey}`;
-  } else {
-    return `${getBaseApiUrl()}/graphql/${version || 'v1'}?api_key=${process.env.API_KEY}`;
-  }
+/**
+ * Credentials must never be part of this URL: it ends up in error messages (e.g. node-fetch's FetchError) and access
+ * logs. See `getClient` in `./graphql` for how they are sent.
+ */
+export const getGraphqlUrl = ({ version }: { version?: string } = {}) => {
+  return `${getBaseApiUrl()}/graphql/${version || 'v1'}`;
 };
 
 /**

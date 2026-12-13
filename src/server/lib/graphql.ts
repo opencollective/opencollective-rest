@@ -54,11 +54,35 @@ function getCustomAgent(): ((parsedURL: URL) => http.Agent | https.Agent) | unde
   return customAgent;
 }
 
+/**
+ * Adds the internal API key (used by the API to recognize this service) to the JSON body of the GraphQL request.
+ * The API accepts it as `api_key` in the body, which keeps it out of the URL, error messages and access logs.
+ */
+export async function fetchWithInternalApiKey(url: string, options: FetchInit = {}): Promise<Response> {
+  if (process.env.API_KEY && typeof options.body === 'string') {
+    try {
+      const body = JSON.parse(options.body);
+      if (body && typeof body === 'object' && !Array.isArray(body)) {
+        options.body = JSON.stringify({ ...body, ['api_key']: process.env.API_KEY });
+      }
+    } catch {
+      // Not a JSON body, send it as is
+    }
+  }
+
+  return fetch(url, options);
+}
+
 function getClient({ version = 'v1', apiKey }: ClientParameters = {}): ApolloClient {
   return new ApolloClient({
-    // Apollo only ever calls this with a string URL and a plain options object (see FetchInit), but its `fetch` option
-    // is typed against the DOM signature, which also accepts URL and Request inputs.
-    link: new HttpLink({ uri: getGraphqlUrl({ version, apiKey }), fetch: fetch as typeof globalThis.fetch }),
+    link: new HttpLink({
+      uri: getGraphqlUrl({ version }),
+      // Credentials are sent in a header (user-provided key) or in the body (internal key), never in the URL
+      headers: apiKey ? { 'Api-Key': apiKey } : undefined,
+      // Apollo only ever calls this with a string URL and a plain options object (see FetchInit), but its `fetch`
+      // option is typed against the DOM signature, which also accepts URL and Request inputs.
+      fetch: (apiKey ? fetch : fetchWithInternalApiKey) as typeof globalThis.fetch,
+    }),
     cache: new InMemoryCache({
       possibleTypes: {
         Transaction: ['Expense', 'Order', 'Debit', 'Credit'],
