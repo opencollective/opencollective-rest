@@ -1,5 +1,5 @@
 import * as graphqlLib from '../../../src/server/lib/graphql';
-import { fetchResponseWithCacheBurst } from '../../utils';
+import { fetchResponseWithCacheBurst, generateJWT } from '../../utils';
 
 // These tests mock the GraphQL layer, they don't need the API to be running
 const lines = (payload: string) => payload.split(/\r?\n/).filter(Boolean);
@@ -47,6 +47,57 @@ describe('fetchAll', () => {
       const response = await fetchResponseWithCacheBurst('/v2/railsgirlsatl/transactions.csv?limit=2&fields=legacyId');
       expect(spy).toHaveBeenCalledTimes(1);
       expect(lines(response.payload)).toEqual(['"legacyId"', '1', '2', 'Warning: totalCount is 3 and limit was 2']);
+    });
+  });
+
+  describe('account-transactions retries', () => {
+    let spy: jest.SpiedFunction<typeof graphqlLib.graphqlRequestWithRetry>;
+    const firstPage = {
+      transactions: { limit: 2, offset: 0, totalCount: 3, nodes: [{ legacyId: 1 }, { legacyId: 2 }] },
+    };
+    const lastPage = { transactions: { limit: 2, offset: 2, totalCount: 3, nodes: [{ legacyId: 3 }] } };
+    const fetchAllUrl = '/v2/railsgirlsatl/transactions.csv?fetchAll=true&limit=2&fields=legacyId';
+    const maxAttemptsOfEachCall = () => spy.mock.calls.map((call) => call[3]?.maxAttempts);
+
+    beforeEach(() => {
+      spy = jest.spyOn(graphqlLib, 'graphqlRequestWithRetry');
+      spy.mockResolvedValueOnce(firstPage).mockResolvedValueOnce(lastPage);
+    });
+
+    afterEach(() => {
+      spy.mockRestore();
+    });
+
+    it('retries every page of a full export made with a session token header', async () => {
+      await fetchResponseWithCacheBurst(fetchAllUrl, { headers: { Authorization: `Bearer ${generateJWT()}` } });
+      expect(maxAttemptsOfEachCall()).toEqual([3, 3]);
+    });
+
+    it('retries a full export made with the session cookie', async () => {
+      await fetchResponseWithCacheBurst(fetchAllUrl, { headers: { Cookie: `authorization=Bearer ${generateJWT()}` } });
+      expect(maxAttemptsOfEachCall()).toEqual([3, 3]);
+    });
+
+    it('does not retry anonymous full exports', async () => {
+      await fetchResponseWithCacheBurst(fetchAllUrl);
+      expect(maxAttemptsOfEachCall()).toEqual([1, 1]);
+    });
+
+    it('does not retry full exports made with a personal token', async () => {
+      await fetchResponseWithCacheBurst(fetchAllUrl, { headers: { 'Personal-Token': 'token' } });
+      expect(maxAttemptsOfEachCall()).toEqual([1, 1]);
+    });
+
+    it('does not retry full exports made with an API key', async () => {
+      await fetchResponseWithCacheBurst(`${fetchAllUrl}&apiKey=key`);
+      expect(maxAttemptsOfEachCall()).toEqual([1, 1]);
+    });
+
+    it('does not retry a single page, even with a session token', async () => {
+      await fetchResponseWithCacheBurst('/v2/railsgirlsatl/transactions.csv?limit=2&fields=legacyId', {
+        headers: { Authorization: `Bearer ${generateJWT()}` },
+      });
+      expect(maxAttemptsOfEachCall()).toEqual([1]);
     });
   });
 

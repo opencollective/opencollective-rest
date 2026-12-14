@@ -31,6 +31,7 @@ describe('query parameters', () => {
       expect.anything(),
       expect.objectContaining({ manualPaymentProvider: [{ id: 'provider-one' }, { id: 'provider-two' }] }),
       expect.anything(),
+      expect.anything(),
     );
   });
 
@@ -54,6 +55,7 @@ describe('query parameters', () => {
           virtualCard: [{ id: 'vc-one' }, { id: 'vc-two' }],
         }),
         expect.anything(),
+        expect.anything(),
       );
     },
   );
@@ -76,6 +78,7 @@ describe('query parameters', () => {
           payoutMethod: { id: 'payout-one' },
           virtualCard: [{ id: 'vc-one' }],
         }),
+        expect.anything(),
         expect.anything(),
       );
     },
