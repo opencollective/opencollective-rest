@@ -4636,7 +4636,7 @@ export type TransactionsFragmentFragment = {
   __typename: 'TransactionCollection';
   limit: number | null;
   offset: number | null;
-  totalCount: number | null;
+  totalCount?: number | null;
   nodes: Array<
     | {
         id: string;
@@ -6527,6 +6527,7 @@ export type AccountTransactionsQueryVariables = Exact<{
   slug?: string | null | undefined;
   type?: TransactionType | null | undefined;
   virtualCard?: Array<VirtualCardReferenceInput | null | undefined> | VirtualCardReferenceInput | null | undefined;
+  withCount?: boolean | null | undefined;
 }>;
 
 export type AccountTransactionsQuery = {
@@ -6534,7 +6535,7 @@ export type AccountTransactionsQuery = {
     __typename: 'TransactionCollection';
     limit: number | null;
     offset: number | null;
-    totalCount: number | null;
+    totalCount?: number | null;
     nodes: Array<
       | {
           id: string;
@@ -8426,6 +8427,7 @@ export type HostTransactionsQueryVariables = Exact<{
   slug?: string | null | undefined;
   type?: TransactionType | null | undefined;
   virtualCard?: Array<VirtualCardReferenceInput | null | undefined> | VirtualCardReferenceInput | null | undefined;
+  withCount?: boolean | null | undefined;
 }>;
 
 export type HostTransactionsQuery = {
@@ -8433,7 +8435,7 @@ export type HostTransactionsQuery = {
     __typename: 'TransactionCollection';
     limit: number | null;
     offset: number | null;
-    totalCount: number | null;
+    totalCount?: number | null;
     nodes: Array<
       | {
           id: string;
@@ -13295,7 +13297,23 @@ export const TransactionsFragmentFragmentDoc = {
           { kind: 'Field', name: { kind: 'Name', value: '__typename' } },
           { kind: 'Field', name: { kind: 'Name', value: 'limit' } },
           { kind: 'Field', name: { kind: 'Name', value: 'offset' } },
-          { kind: 'Field', name: { kind: 'Name', value: 'totalCount' } },
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'totalCount' },
+            directives: [
+              {
+                kind: 'Directive',
+                name: { kind: 'Name', value: 'include' },
+                arguments: [
+                  {
+                    kind: 'Argument',
+                    name: { kind: 'Name', value: 'if' },
+                    value: { kind: 'Variable', name: { kind: 'Name', value: 'withCount' } },
+                  },
+                ],
+              },
+            ],
+          },
           {
             kind: 'Field',
             name: { kind: 'Name', value: 'nodes' },
@@ -14559,6 +14577,12 @@ export const AccountTransactionsDocument = {
       variableDefinitions: [
         {
           kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'withCount' } },
+          type: { kind: 'NamedType', name: { kind: 'Name', value: 'Boolean' } },
+          defaultValue: { kind: 'BooleanValue', value: true },
+        },
+        {
+          kind: 'VariableDefinition',
           variable: { kind: 'Variable', name: { kind: 'Name', value: 'accountingCategory' } },
           type: { kind: 'ListType', type: { kind: 'NamedType', name: { kind: 'Name', value: 'String' } } },
         },
@@ -14964,7 +14988,23 @@ export const AccountTransactionsDocument = {
           { kind: 'Field', name: { kind: 'Name', value: '__typename' } },
           { kind: 'Field', name: { kind: 'Name', value: 'limit' } },
           { kind: 'Field', name: { kind: 'Name', value: 'offset' } },
-          { kind: 'Field', name: { kind: 'Name', value: 'totalCount' } },
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'totalCount' },
+            directives: [
+              {
+                kind: 'Directive',
+                name: { kind: 'Name', value: 'include' },
+                arguments: [
+                  {
+                    kind: 'Argument',
+                    name: { kind: 'Name', value: 'if' },
+                    value: { kind: 'Variable', name: { kind: 'Name', value: 'withCount' } },
+                  },
+                ],
+              },
+            ],
+          },
           {
             kind: 'Field',
             name: { kind: 'Name', value: 'nodes' },
@@ -15635,6 +15675,12 @@ export const HostTransactionsDocument = {
       variableDefinitions: [
         {
           kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'withCount' } },
+          type: { kind: 'NamedType', name: { kind: 'Name', value: 'Boolean' } },
+          defaultValue: { kind: 'BooleanValue', value: true },
+        },
+        {
+          kind: 'VariableDefinition',
           variable: { kind: 'Variable', name: { kind: 'Name', value: 'account' } },
           type: {
             kind: 'ListType',
@@ -16046,7 +16092,23 @@ export const HostTransactionsDocument = {
           { kind: 'Field', name: { kind: 'Name', value: '__typename' } },
           { kind: 'Field', name: { kind: 'Name', value: 'limit' } },
           { kind: 'Field', name: { kind: 'Name', value: 'offset' } },
-          { kind: 'Field', name: { kind: 'Name', value: 'totalCount' } },
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'totalCount' },
+            directives: [
+              {
+                kind: 'Directive',
+                name: { kind: 'Name', value: 'include' },
+                arguments: [
+                  {
+                    kind: 'Argument',
+                    name: { kind: 'Name', value: 'if' },
+                    value: { kind: 'Variable', name: { kind: 'Name', value: 'withCount' } },
+                  },
+                ],
+              },
+            ],
+          },
           {
             kind: 'Field',
             name: { kind: 'Name', value: 'nodes' },
