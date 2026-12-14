@@ -3,7 +3,6 @@ import https from 'https';
 
 import { ApolloClient, HttpLink, InMemoryCache } from '@apollo/client';
 import type { DocumentNode } from 'graphql';
-import gqlV1 from 'graphql-tag';
 import type { Response as NodeFetchResponse } from 'node-fetch';
 import nodeFetch from 'node-fetch';
 import omitDeep from 'omit-deep-lodash';
@@ -54,7 +53,7 @@ function getCustomAgent(): ((parsedURL: URL) => http.Agent | https.Agent) | unde
   return customAgent;
 }
 
-function getClient({ version = 'v1', apiKey }: ClientParameters = {}): ApolloClient {
+function getClient({ version = 'v2', apiKey }: ClientParameters = {}): ApolloClient {
   return new ApolloClient({
     // Apollo only ever calls this with a string URL and a plain options object (see FetchInit), but its `fetch` option
     // is typed against the DOM signature, which also accepts URL and Request inputs.
@@ -62,7 +61,6 @@ function getClient({ version = 'v1', apiKey }: ClientParameters = {}): ApolloCli
     cache: new InMemoryCache({
       possibleTypes: {
         Transaction: ['Expense', 'Order', 'Debit', 'Credit'],
-        CollectiveInterface: ['Collective', 'Event', 'Project', 'Fund', 'Organization', 'User', 'Vendor'],
         Account: ['Collective', 'Host', 'Individual', 'Fund', 'Project', 'Bot', 'Event', 'Organization', 'Vendor'],
         AccountWithHost: ['Collective', 'Event', 'Fund', 'Project'],
         AccountWithParent: ['Event', 'Project'],
@@ -111,47 +109,3 @@ export async function graphqlRequestWithRetry<TData = unknown>(
     }
   }
 }
-
-export const allTransactionsQuery = gqlV1 /* GraphQL */ `
-  query AllTransactions($collectiveSlug: String!, $limit: Int, $offset: Int, $type: String) {
-    allTransactions(collectiveSlug: $collectiveSlug, limit: $limit, offset: $offset, type: $type) {
-      id
-      uuid
-      type
-      amount
-      currency
-      hostCurrency
-      hostCurrencyFxRate
-      hostFeeInHostCurrency
-      platformFeeInHostCurrency
-      paymentProcessorFeeInHostCurrency
-      netAmountInCollectiveCurrency
-      createdAt
-      host {
-        id
-        slug
-      }
-      createdByUser {
-        id
-        email
-      }
-      fromCollective {
-        id
-        slug
-        name
-        image
-      }
-      collective {
-        id
-        slug
-        name
-        image
-      }
-      paymentMethod {
-        id
-        service
-        name
-      }
-    }
-  }
-`;

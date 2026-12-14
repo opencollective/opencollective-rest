@@ -26,19 +26,9 @@ const config: CodegenConfig = {
       ],
       config: sharedConfig,
     },
-    // V1 documents use the `gqlV1` identifier
-    './src/graphql/types/v1/': {
-      preset: 'client',
-      presetConfig: {
-        fragmentMasking: false,
-      },
-      schema: './src/graphql/schema.graphql',
-      documents: ['src/server/lib/graphql.ts'],
-      config: sharedConfig,
-    },
   },
   pluckConfig: {
-    globalGqlIdentifierName: ['gql', 'gqlV1'],
+    globalGqlIdentifierName: 'gql',
   },
 };
 
