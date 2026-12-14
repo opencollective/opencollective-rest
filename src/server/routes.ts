@@ -1,16 +1,7 @@
 import cors from 'cors';
-import type { Express, NextFunction, Request, RequestHandler, Response } from 'express';
+import type { Express, RequestHandler } from 'express';
 
 import controllers from './controllers';
-
-// Read by the transactions controller (see TransactionsRequest)
-type ApiKeyRequest = Request & { apiKey?: string };
-
-const requireApiKey = (req: ApiKeyRequest, res: Response, next: NextFunction) => {
-  req.apiKey = (req.get('Personal-Token') || req.query.personalToken || req.get('Api-Key') || req.query.apiKey) as
-    string | undefined;
-  next();
-};
 
 /**
  * Deprecated endpoints, without a removal date: signalled with the `Deprecation` header (RFC 9745) and a `Link`
@@ -30,11 +21,13 @@ const deprecatedMembersRoute = deprecated(
   (params) => `/v2/${params.eventSlug || params.collectiveSlug}/contributors.${params.format.toLowerCase()}`,
 );
 
-// The v1 transactions endpoint: `/v2/:slug/transactions.json` replaces it
-const deprecatedTransactionsRoute = deprecated(
-  Date.UTC(2026, 10, 30) / 1000, // 2026-11-30
-  (params) => `/v2/${params.collectiveSlug}/transactions.json`,
-);
+// The v1 transactions endpoint, deprecated on 2026-11-30, is gone: `/v2/:slug/transactions.json` replaces it
+const removedTransactionsRoute: RequestHandler<Record<string, string>> = (req, res) => {
+  const successor = `/v2/${encodeURIComponent(req.params.collectiveSlug)}/transactions.json`;
+  res.setHeader('Deprecation', `@${Date.UTC(2026, 10, 30) / 1000}`);
+  res.setHeader('Link', `<${successor}>; rel="successor-version"`);
+  res.status(410).send({ error: `This endpoint has been removed, use ${successor} instead.` });
+};
 
 export const loadRoutes = (app: Express) => {
   app.use(cors());
@@ -82,13 +75,8 @@ export const loadRoutes = (app: Express) => {
 
   /* API v1 */
 
-  // Get transactions of a collective given its slug.
-  app.get(
-    '/v1/collectives/:collectiveSlug/transactions',
-    deprecatedTransactionsRoute,
-    requireApiKey,
-    controllers.transactions.allTransactions,
-  );
+  // Removed: transactions of a collective given its slug.
+  app.get('/v1/collectives/:collectiveSlug/transactions', removedTransactionsRoute);
 
   /* API v2 */
 

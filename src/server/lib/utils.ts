@@ -7,9 +7,9 @@ export const getBaseApiUrl = () => {
 
 export const getGraphqlUrl = ({ apiKey, version }: { apiKey?: string; version?: string } = {}) => {
   if (apiKey) {
-    return `${getBaseApiUrl()}/graphql/${version || 'v1'}?apiKey=${apiKey}`;
+    return `${getBaseApiUrl()}/graphql/${version || 'v2'}?apiKey=${apiKey}`;
   } else {
-    return `${getBaseApiUrl()}/graphql/${version || 'v1'}?api_key=${process.env.API_KEY}`;
+    return `${getBaseApiUrl()}/graphql/${version || 'v2'}?api_key=${process.env.API_KEY}`;
   }
 };
 

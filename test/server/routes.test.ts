@@ -10,9 +10,6 @@ jest.mock('../../src/server/controllers', () => {
     collectives: { info: handler('collectives.info') },
     members: { list: handler('members.list') },
     events: { info: handler('events.info') },
-    transactions: {
-      allTransactions: handler('transactions.allTransactions'),
-    },
     accountOrders: handler('accountOrders'),
     accountTransactions: handler('accountTransactions'),
     accountContributors: handler('accountContributors'),
@@ -123,9 +120,13 @@ describe('routes', () => {
     );
   });
 
-  describe('deprecated transactions endpoint', () => {
+  describe('removed transactions endpoint', () => {
     test('GET /v1/collectives/example/transactions', async () => {
       const response = await inject(app, { url: '/v1/collectives/example/transactions?limit=10' });
+      expect(response.statusCode).toBe(410);
+      expect(response.json()).toEqual({
+        error: 'This endpoint has been removed, use /v2/example/transactions.json instead.',
+      });
       expect(response.headers['deprecation']).toBe('@1795996800');
       expect(response.headers['link']).toBe('</v2/example/transactions.json>; rel="successor-version"');
     });
