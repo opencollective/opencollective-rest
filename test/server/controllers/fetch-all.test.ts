@@ -83,10 +83,14 @@ describe('fetchAll', () => {
       expect(maxAttemptsOfEachCall()).toEqual([1, 1]);
     });
 
-    it('does not retry full exports made with a personal token or an API key', async () => {
+    it('does not retry full exports made with a personal token', async () => {
       await fetchResponseWithCacheBurst(fetchAllUrl, { headers: { 'Personal-Token': 'token' } });
+      expect(maxAttemptsOfEachCall()).toEqual([1, 1]);
+    });
+
+    it('does not retry full exports made with an API key', async () => {
       await fetchResponseWithCacheBurst(`${fetchAllUrl}&apiKey=key`);
-      expect(maxAttemptsOfEachCall()).toEqual([1, 1, 1]);
+      expect(maxAttemptsOfEachCall()).toEqual([1, 1]);
     });
 
     it('does not retry a single page, even with a session token', async () => {
