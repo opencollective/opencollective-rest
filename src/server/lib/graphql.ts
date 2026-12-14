@@ -96,7 +96,7 @@ export async function graphqlRequestWithRetry<TData = unknown>(
   query: DocumentNode,
   variables?: Record<string, unknown>,
   clientParameters?: ClientParameters,
-  { maxAttempts = 5, baseDelayMs = 1000 }: { maxAttempts?: number; baseDelayMs?: number } = {},
+  { maxAttempts = 3, baseDelayMs = 1000 }: { maxAttempts?: number; baseDelayMs?: number } = {},
 ): Promise<TData> {
   for (let attempt = 1; ; attempt++) {
     try {

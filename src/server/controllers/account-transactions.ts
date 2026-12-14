@@ -11,6 +11,7 @@ import { getPage, hasNextPage } from '../lib/pagination';
 import {
   applyMapping,
   type FieldMapping,
+  isUserSessionToken,
   parseToBooleanDefaultFalse,
   parseToBooleanDefaultTrue,
   setPrivateCacheHeadersIfAuthenticated,
@@ -1002,9 +1003,18 @@ const accountTransactions: RequestHandler<Params> = async (req, res) => {
 
     setPrivateCacheHeadersIfAuthenticated(req, res);
 
+    // Only retry full exports made by a logged-in user (dashboard download or the API export worker): an
+    // anonymous or API client retrying timeouts multiplies the load on the API, it can retry on its own.
+    const retryOptions = { maxAttempts: fetchAll && isUserSessionToken(authorization) ? 3 : 1 };
+
     const query = req.params.reportType === 'hostTransactions' ? hostTransactionsQuery : transactionsQuery;
 
-    let result = await graphqlRequestWithRetry<TransactionsResponse>(query, variables, { version: 'v2', headers });
+    let result = await graphqlRequestWithRetry<TransactionsResponse>(
+      query,
+      variables,
+      { version: 'v2', headers },
+      retryOptions,
+    );
 
     switch (req.params.format) {
       case 'txt':
@@ -1054,10 +1064,12 @@ const accountTransactions: RequestHandler<Params> = async (req, res) => {
             do {
               variables.offset += page.limit;
 
-              result = await graphqlRequestWithRetry<TransactionsResponse>(query, variables, {
-                version: 'v2',
-                headers,
-              });
+              result = await graphqlRequestWithRetry<TransactionsResponse>(
+                query,
+                variables,
+                { version: 'v2', headers },
+                retryOptions,
+              );
               page = getPage<Transaction>(result.transactions);
 
               const mappedTransactions = page.nodes.map((t) => applyMapping(mapping, t));

@@ -100,3 +100,24 @@ export const setPrivateCacheHeadersIfAuthenticated = (req: Request, res: Respons
     res.setHeader('Expires', '0');
   }
 };
+
+/**
+ * Whether an `Authorization` value (header or cookie, with or without the `Bearer ` prefix) holds a user session
+ * token, as sent by the frontend and by the API export worker. OAuth tokens (scope `oauth`) and anything that is not
+ * a JWT return false. The signature is not checked (the REST service doesn't have the secret): use this for
+ * best-effort decisions only, never for access control.
+ */
+export const isUserSessionToken = (authorization?: string | null): boolean => {
+  const token = authorization?.replace(/^Bearer\s+/i, '').trim();
+  const payload = token?.split('.')[1];
+  if (!payload) {
+    return false;
+  }
+  try {
+    const decoded = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    // Same default as the API: a token without scope is a session token
+    return Boolean(decoded) && typeof decoded === 'object' && (decoded.scope || 'session') === 'session';
+  } catch {
+    return false;
+  }
+};
