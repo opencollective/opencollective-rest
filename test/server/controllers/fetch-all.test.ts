@@ -40,6 +40,61 @@ describe('fetchAll', () => {
       expect(lines(response.payload)).toEqual(['"legacyId"', '1', '2', '3']);
     });
 
+    it('only counts on the first page', async () => {
+      // The controller mutates the same variables object between calls, so snapshot it at call time
+      const seen: Array<Record<string, unknown>> = [];
+      const pages = [
+        { limit: 2, offset: 0, totalCount: 5, nodes: [{ legacyId: 1 }, { legacyId: 2 }] },
+        { limit: 2, offset: 2, nodes: [{ legacyId: 3 }, { legacyId: 4 }] },
+        { limit: 2, offset: 4, nodes: [{ legacyId: 5 }] },
+      ];
+      spy.mockImplementation((_query, variables) => {
+        seen.push({ ...(variables as object) });
+        return Promise.resolve({ transactions: pages[seen.length - 1] }) as any;
+      });
+      const response = await fetchResponseWithCacheBurst(
+        '/v2/railsgirlsatl/transactions.csv?fetchAll=true&limit=2&fields=legacyId',
+      );
+      expect(seen.map((v) => v.withCount)).toEqual([undefined, false, true]);
+      expect(seen.map((v) => v.offset)).toEqual([0, 2, 4]);
+      expect(response.headers['x-exported-rows']).toBe('5');
+      expect(lines(response.payload)).toEqual(['"legacyId"', '1', '2', '3', '4', '5']);
+    });
+
+    it('keeps going when transactions were added during the export', async () => {
+      // 2 transactions are added after the first page: later pages shift by 2 and the expected last page counts 7
+      const seen: Array<Record<string, unknown>> = [];
+      const pages = [
+        { limit: 2, offset: 0, totalCount: 5, nodes: [{ legacyId: 5 }, { legacyId: 4 }] },
+        { limit: 2, offset: 2, nodes: [{ legacyId: 5 }, { legacyId: 4 }] },
+        { limit: 2, offset: 4, totalCount: 7, nodes: [{ legacyId: 3 }, { legacyId: 2 }] },
+        { limit: 2, offset: 6, totalCount: 7, nodes: [{ legacyId: 1 }] },
+      ];
+      spy.mockImplementation((_query, variables) => {
+        seen.push({ ...(variables as object) });
+        return Promise.resolve({ transactions: pages[seen.length - 1] }) as any;
+      });
+      const response = await fetchResponseWithCacheBurst(
+        '/v2/railsgirlsatl/transactions.csv?fetchAll=true&limit=2&fields=legacyId',
+      );
+      expect(seen.map((v) => v.withCount)).toEqual([undefined, false, true, true]);
+      expect(seen.map((v) => v.offset)).toEqual([0, 2, 4, 6]);
+      expect(lines(response.payload)).toEqual(['"legacyId"', '5', '4', '5', '4', '3', '2', '1']);
+    });
+
+    it('stops when a later page has no nodes', async () => {
+      spy
+        .mockResolvedValueOnce({
+          transactions: { limit: 2, offset: 0, totalCount: 5, nodes: [{ legacyId: 1 }, { legacyId: 2 }] },
+        })
+        .mockResolvedValueOnce({ transactions: { limit: 2, offset: 2, nodes: [] } });
+      const response = await fetchResponseWithCacheBurst(
+        '/v2/railsgirlsatl/transactions.csv?fetchAll=true&limit=2&fields=legacyId',
+      );
+      expect(spy).toHaveBeenCalledTimes(2);
+      expect(lines(response.payload)).toEqual(['"legacyId"', '1', '2']);
+    });
+
     it('only returns the first page without fetchAll', async () => {
       spy.mockResolvedValue({
         transactions: { limit: 2, offset: 0, totalCount: 3, nodes: [{ legacyId: 1 }, { legacyId: 2 }] },

@@ -36,7 +36,7 @@ export const transactionsFragment = gql`
     __typename
     limit
     offset
-    totalCount
+    totalCount @include(if: $withCount)
     nodes {
       id
       legacyId
@@ -276,6 +276,7 @@ export const transactionsFragment = gql`
 
 const transactionsQuery = gql`
   query AccountTransactions(
+    $withCount: Boolean = true
     $accountingCategory: [String]
     $clearedFrom: DateTime
     $clearedTo: DateTime
@@ -357,6 +358,7 @@ const transactionsQuery = gql`
 
 const hostTransactionsQuery = gql`
   query HostTransactions(
+    $withCount: Boolean = true
     $account: [AccountReferenceInput!]
     $accountingCategory: [String]
     $clearedFrom: DateTime
@@ -1061,8 +1063,12 @@ const accountTransactions: RequestHandler<Params> = async (req, res) => {
 
         if (page.totalCount > page.limit) {
           if (fetchAll && page.limit > 0) {
+            let totalCount = page.totalCount;
             do {
               variables.offset += page.limit;
+              // Count again only on the page expected to be the last one: if transactions were added since the
+              // first page, offsets have shifted and the export needs more pages to reach the oldest rows
+              variables.withCount = variables.offset + page.limit >= totalCount;
 
               result = await graphqlRequestWithRetry<TransactionsResponse>(
                 query,
@@ -1070,7 +1076,13 @@ const accountTransactions: RequestHandler<Params> = async (req, res) => {
                 { version: 'v2', headers },
                 retryOptions,
               );
-              page = getPage<Transaction>(result.transactions);
+              if (variables.withCount) {
+                totalCount = Math.max(totalCount, result.transactions.totalCount ?? 0);
+              }
+              page = { ...getPage<Transaction>(result.transactions), totalCount };
+              if (page.nodes.length === 0) {
+                break;
+              }
 
               const mappedTransactions = page.nodes.map((t) => applyMapping(mapping, t));
               res.write(json2csv(mappedTransactions, { header: false }));
