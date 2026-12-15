@@ -1,5 +1,7 @@
+import { string as stringFormatter } from '@json2csv/formatters';
+import { Parser, type ParserOptions } from '@json2csv/plainjs';
 import type { Request, Response } from 'express';
-import { get, toUpper, trim } from 'lodash';
+import { get, mapValues, toUpper, trim } from 'lodash';
 
 export const getBaseApiUrl = () => {
   return process.env.API_URL;
@@ -19,6 +21,40 @@ export const days = (d1: string | number | Date, d2: string | number | Date = ne
   return Math.round(Math.abs((new Date(d1).getTime() - new Date(d2).getTime()) / oneDay));
 };
 
+// Spreadsheet apps evaluate a cell starting with one of these as a formula, some also read the fullwidth forms
+const FORMULA_LEADING_CHARACTERS = /^[=+\-@\t\r\n＝＋－＠]/;
+
+/**
+ * Prefixes with `'` the text that a spreadsheet would evaluate as a formula (`=1+1`), so it's displayed as text.
+ * Anything else is returned unchanged, including numbers: `-3` is not a formula.
+ */
+export const neutralizeCsvCell = <T>(value: T): T | string => {
+  return typeof value === 'string' && FORMULA_LEADING_CHARACTERS.test(value) ? `'${value}` : value;
+};
+
+const quoteCsvString = stringFormatter();
+
+/**
+ * Serializes rows with `@json2csv/plainjs`, neutralizing formula-leading text (see `neutralizeCsvCell`) in every
+ * cell and header label. The values of `trustedFields` are serialized as they are: use it for the columns that the
+ * code generates and that can legitimately start with `-`, like the amounts of `amountAsString` (`-$3.00 USD`).
+ */
+export function rowsToCsv(
+  rows: Array<Record<string, unknown>>,
+  opts: ParserOptions = {},
+  trustedFields: ReadonlySet<string> = new Set(),
+) {
+  const parser = new Parser({
+    ...opts,
+    // Header labels can come from the `fields` query parameter
+    formatters: { ...opts.formatters, header: (label: string) => quoteCsvString(neutralizeCsvCell(label)) },
+  });
+  const neutralizedRows = rows.map((row) =>
+    mapValues(row, (value, field) => (trustedFields.has(field) ? value : neutralizeCsvCell(value))),
+  );
+  return parser.parse(neutralizedRows);
+}
+
 export function json2csv(json: Array<Record<string, unknown>>, fields: string[] = Object.keys(json[0])) {
   const lines = [`"${fields.join('","')}"`];
   json.forEach((row) => {
@@ -27,7 +63,9 @@ export function json2csv(json: Array<Record<string, unknown>>, fields: string[] 
         .map((field) => row[field])
         .map((td) => {
           if (typeof td === 'string') {
-            return td.replace(/"/g, '""').replace(/\n/g, '  ');
+            return neutralizeCsvCell(td)
+              .replace(/"/g, '""')
+              .replace(/\r\n|[\r\n]/g, '  ');
           } else if (td !== undefined && td !== null) {
             return td;
           } else {

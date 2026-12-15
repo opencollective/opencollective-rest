@@ -1,4 +1,4 @@
-import { isUserSessionToken } from '../../../src/server/lib/utils';
+import { isUserSessionToken, json2csv, neutralizeCsvCell, rowsToCsv } from '../../../src/server/lib/utils';
 import { generateJWT } from '../../utils';
 
 const unsignedJwt = (payload: Record<string, unknown>) =>
@@ -26,5 +26,70 @@ describe('isUserSessionToken', () => {
     expect(isUserSessionToken('Bearer abc')).toBe(false);
     expect(isUserSessionToken('Bearer a.!!!.c')).toBe(false);
     expect(isUserSessionToken(`Bearer a.${Buffer.from('null').toString('base64url')}.c`)).toBe(false);
+  });
+});
+
+describe('neutralizeCsvCell', () => {
+  it('prefixes formula-leading text with a quote', () => {
+    for (const value of [
+      '=1+1',
+      '+1+1',
+      '-1+1',
+      '@SUM(1,1)',
+      '\t=1+1',
+      '\r=1+1',
+      '\n=1+1',
+      '＝1+1',
+      '＋1',
+      '－1',
+      '＠SUM(1,1)',
+    ]) {
+      expect(neutralizeCsvCell(value)).toEqual(`'${value}`);
+    }
+  });
+
+  it('leaves other text unchanged', () => {
+    for (const value of ['', 'Jane', ' =1+1', "'=1+1", 'a=1+1', 'https://example.com', '2026-01-01']) {
+      expect(neutralizeCsvCell(value)).toEqual(value);
+    }
+  });
+
+  it('leaves values that are not text unchanged', () => {
+    for (const value of [-3, 0, true, null, undefined, { value: '=1+1' }, ['=1+1']]) {
+      expect(neutralizeCsvCell(value)).toBe(value);
+    }
+  });
+});
+
+describe('json2csv', () => {
+  it('neutralizes formula-leading text, not numbers nor the header', () => {
+    const csv = json2csv([{ name: '=1+1', company: '@SUM(1,1)', note: '\r=1+1\r\nok "x"', amount: -3 }]);
+    expect(csv.split('\n')).toEqual([
+      '"name","company","note","amount"',
+      `"'=1+1","'@SUM(1,1)","'  =1+1  ok ""x""","-3"`,
+    ]);
+  });
+});
+
+describe('rowsToCsv', () => {
+  const rows = [{ name: '-1+1', email: '\t=1+1', amount: -3, displayAmount: '-$3.00 USD', tags: ['=1+1'] }];
+
+  it('neutralizes formula-leading text, not numbers nor the header', () => {
+    expect(rowsToCsv(rows).split('\n')).toEqual([
+      '"name","email","amount","displayAmount","tags"',
+      `"'-1+1","'\t=1+1",-3,"'-$3.00 USD","[""=1+1""]"`,
+    ]);
+  });
+
+  it('leaves the trusted fields unchanged', () => {
+    expect(rowsToCsv(rows, { header: false }, new Set(['displayAmount']))).toEqual(
+      `"'-1+1","'\t=1+1",-3,"-$3.00 USD","[""=1+1""]"`,
+    );
+  });
+
+  it('neutralizes the header labels', () => {
+    expect(rowsToCsv([], { fields: ['name', '=1+1', { label: '@SUM(1,1)', value: 'email' }] })).toEqual(
+      `"name","'=1+1","'@SUM(1,1)"`,
+    );
   });
 });

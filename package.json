@@ -17,6 +17,7 @@
     "@babel/plugin-transform-typescript": "8.1.6",
     "@babel/preset-env": "8.1.5",
     "@hyperwatch/hyperwatch": "5.11.0",
+    "@json2csv/formatters": "7.0.8",
     "@json2csv/plainjs": "7.0.8",
     "@sentry/node": "11.26.0",
     "@sentry/profiling-node": "11.26.0",
