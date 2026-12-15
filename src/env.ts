@@ -21,7 +21,6 @@ const defaults: Record<string, string | number> = {
   PORT: 3003,
   NODE_ENV: 'development',
   REST_URL: 'http://localhost:3003',
-  API_KEY: '09u624Pc9F47zoGLlkg1TBSbOl2ydSAq',
   API_URL: 'https://api-staging.opencollective.com',
   WEBSITE_URL: 'https://staging.opencollective.com',
   OC_APPLICATION: 'rest',

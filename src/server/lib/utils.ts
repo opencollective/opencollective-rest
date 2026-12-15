@@ -5,12 +5,10 @@ export const getBaseApiUrl = () => {
   return process.env.API_URL;
 };
 
+// The service authenticates with its `oc-secret` header (see graphql.ts), `apiKey` is the one of the user, if any
 export const getGraphqlUrl = ({ apiKey, version }: { apiKey?: string; version?: string } = {}) => {
-  if (apiKey) {
-    return `${getBaseApiUrl()}/graphql/${version || 'v2'}?apiKey=${apiKey}`;
-  } else {
-    return `${getBaseApiUrl()}/graphql/${version || 'v2'}?api_key=${process.env.API_KEY}`;
-  }
+  const url = `${getBaseApiUrl()}/graphql/${version || 'v2'}`;
+  return apiKey ? `${url}?apiKey=${apiKey}` : url;
 };
 
 /**

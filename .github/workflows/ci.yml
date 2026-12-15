@@ -23,7 +23,7 @@ env:
   PGUSER: postgres
   REST_URL: http://localhost:3003
   API_URL: http://localhost:3060
-  API_KEY: dvl-1510egmf4a23d80342403fb599qd
+  OC_SECRET: public-rest # keys.opencollective.serviceSecrets.rest in the API ci config
   API_FOLDER: /home/runner/work/opencollective-rest/opencollective-rest/opencollective-api
   REST_FOLDER: /home/runner/work/opencollective-rest/opencollective-rest
   PG_DATABASE: opencollective_dvl
