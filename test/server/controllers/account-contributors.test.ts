@@ -1,3 +1,4 @@
+import * as graphqlLib from '../../../src/server/lib/graphql';
 import { fetchJsonWithCacheBurst, fetchResponseWithCacheBurst, generateJWT } from '../../utils';
 
 const validateContributor = (contributor: Record<string, unknown>) => {
@@ -34,6 +35,61 @@ describe('account-contributors', () => {
       expect(response.headers['cache-control']).toEqual('private, no-store');
       expect(response.headers['pragma']).toEqual('no-cache');
       expect(response.headers['expires']).toEqual('0');
+    });
+  });
+
+  describe('formula-leading text in csv', () => {
+    let graphqlSpy: jest.SpiedFunction<typeof graphqlLib.graphqlRequest>;
+
+    const contributor = (name: string) => ({
+      isActive: true,
+      totalDonations: { value: -3, currency: 'USD' },
+      account: {
+        name,
+        slug: 'jane',
+        type: 'INDIVIDUAL',
+        email: '@SUM(1,1)',
+        website: 'https://example.com',
+        location: { address: '-1+1', country: 'US' },
+        activeRecurringContributions: {
+          nodes: [
+            { status: 'ACTIVE', frequency: 'MONTHLY', amount: { value: 5, currency: 'USD' }, tier: { name: '\t=1+1' } },
+          ],
+        },
+        inactiveRecurringContributions: { nodes: [] },
+        firstContributions: { nodes: [] },
+        latestContributions: { nodes: [] },
+      },
+    });
+
+    const page = (offset: number, name: string) => ({
+      account: {
+        id: 1,
+        slug: 'railsgirlsatl',
+        members: { limit: 1, offset, totalCount: 2, nodes: [contributor(name)] },
+      },
+    });
+
+    beforeEach(() => {
+      graphqlSpy = jest
+        .spyOn(graphqlLib, 'graphqlRequest')
+        .mockResolvedValueOnce(page(0, '=1+1'))
+        .mockResolvedValueOnce(page(1, '+1+1'));
+    });
+
+    afterEach(() => {
+      graphqlSpy.mockRestore();
+    });
+
+    test('are prefixed with a quote on every page', async () => {
+      const response = await fetchResponseWithCacheBurst(
+        '/v2/railsgirlsatl/contributors.csv?fetchAll=true&limit=1&fields=contributorName,contributorEmail,address,recurringContributionTier,totalContributions,currency',
+      );
+      expect(response.payload.split('\n').filter(Boolean)).toEqual([
+        '"contributorName","contributorEmail","address","recurringContributionTier","totalContributions","currency"',
+        `"'=1+1","'@SUM(1,1)","'-1+1","'\t=1+1",-3,"USD"`,
+        `"'+1+1","'@SUM(1,1)","'-1+1","'\t=1+1",-3,"USD"`,
+      ]);
     });
   });
 

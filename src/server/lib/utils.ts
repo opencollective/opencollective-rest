@@ -1,5 +1,7 @@
+import { object as objectFormatter, string as stringFormatter } from '@json2csv/formatters';
+import { Parser, type ParserOptions } from '@json2csv/plainjs';
 import type { Request, Response } from 'express';
-import { get, toUpper, trim } from 'lodash';
+import { get, mapValues, toUpper, trim } from 'lodash';
 
 export const getBaseApiUrl = () => {
   return process.env.API_URL;
@@ -19,6 +21,61 @@ export const days = (d1: string | number | Date, d2: string | number | Date = ne
   return Math.round(Math.abs((new Date(d1).getTime() - new Date(d2).getTime()) / oneDay));
 };
 
+// Spreadsheet apps evaluate a cell starting with one of these as a formula, some also read the fullwidth forms. Some
+// skip leading control characters, spaces or a BOM before looking for one, so these are neutralized too.
+// eslint-disable-next-line no-control-regex -- the control characters are what this matches
+const FORMULA_LEADING_CHARACTERS = /^[\x00-\x20\uFEFF=+\-@＝＋－＠]/;
+
+/**
+ * Prefixes with `'` the text that a spreadsheet would evaluate as a formula (`=1+1`), so it's displayed as text.
+ * Anything else is returned unchanged, including numbers: `-3` is not a formula.
+ */
+export const neutralizeCsvCell = <T>(value: T): T | string => {
+  return typeof value === 'string' && FORMULA_LEADING_CHARACTERS.test(value) ? `'${value}` : value;
+};
+
+const quoteCsvString = stringFormatter();
+const quoteNeutralizedCsvString = (value: string) => quoteCsvString(neutralizeCsvCell(value));
+const formatCsvObject = objectFormatter({ stringFormatter: quoteNeutralizedCsvString });
+
+// A string that `rowsToCsv` serializes as it is, see `trustedFields`
+class TrustedCsvString {
+  constructor(readonly value: string) {}
+}
+
+/**
+ * Serializes rows with `@json2csv/plainjs`, neutralizing formula-leading text (see `neutralizeCsvCell`) in every
+ * string it emits: cells, header labels, and the values that a dotted field (`customData.note`) reads in an object.
+ * The values of `trustedFields` are serialized as they are: use it for the columns that the code generates and that
+ * can legitimately start with `-`, like the amounts of `amountAsString` (`-$3.00 USD`).
+ */
+export function rowsToCsv(
+  rows: Array<Record<string, unknown>>,
+  opts: ParserOptions = {},
+  trustedFields: ReadonlySet<string> = new Set(),
+) {
+  const parser = new Parser({
+    ...opts,
+    formatters: {
+      ...opts.formatters,
+      // Header labels can come from the `fields` query parameter
+      header: quoteNeutralizedCsvString,
+      string: quoteNeutralizedCsvString,
+      // `null` is an object too, the default formatter writes an empty cell
+      object: (value: object) =>
+        value instanceof TrustedCsvString ? quoteCsvString(value.value) : formatCsvObject(value),
+    },
+  });
+  const markedRows = trustedFields.size
+    ? rows.map((row) =>
+        mapValues(row, (value, field) =>
+          trustedFields.has(field) && typeof value === 'string' ? new TrustedCsvString(value) : value,
+        ),
+      )
+    : rows;
+  return parser.parse(markedRows);
+}
+
 export function json2csv(json: Array<Record<string, unknown>>, fields: string[] = Object.keys(json[0])) {
   const lines = [`"${fields.join('","')}"`];
   json.forEach((row) => {
@@ -26,12 +83,15 @@ export function json2csv(json: Array<Record<string, unknown>>, fields: string[] 
       `"${fields
         .map((field) => row[field])
         .map((td) => {
-          if (typeof td === 'string') {
-            return td.replace(/"/g, '""').replace(/\n/g, '  ');
-          } else if (td !== undefined && td !== null) {
+          if (td === undefined || td === null) {
+            return '';
+          } else if (typeof td === 'number' || typeof td === 'boolean') {
             return td;
           } else {
-            return '';
+            const text = typeof td === 'string' ? td : JSON.stringify(td);
+            return neutralizeCsvCell(text)
+              .replace(/"/g, '""')
+              .replace(/\r\n|[\r\n]/g, '  ');
           }
         })
         .join('","')}"`,
