@@ -43,13 +43,17 @@ describe('neutralizeCsvCell', () => {
       '＋1',
       '－1',
       '＠SUM(1,1)',
+      ' =1+1',
+      '\u0000=1+1',
+      '\u000b=1+1',
+      '\uFEFF=1+1',
     ]) {
       expect(neutralizeCsvCell(value)).toEqual(`'${value}`);
     }
   });
 
   it('leaves other text unchanged', () => {
-    for (const value of ['', 'Jane', ' =1+1', "'=1+1", 'a=1+1', 'https://example.com', '2026-01-01']) {
+    for (const value of ['', 'Jane', "'=1+1", 'a=1+1', 'https://example.com', '2026-01-01']) {
       expect(neutralizeCsvCell(value)).toEqual(value);
     }
   });
@@ -69,6 +73,13 @@ describe('json2csv', () => {
       `"'=1+1","'@SUM(1,1)","'  =1+1  ok ""x""","-3"`,
     ]);
   });
+
+  it('serializes and neutralizes the values that are not text, numbers nor booleans', () => {
+    expect(json2csv([{ list: ['=1+1', 'x"y'], data: { a: 1 }, flag: true }]).split('\n')).toEqual([
+      '"list","data","flag"',
+      `"[""=1+1"",""x\\""y""]","{""a"":1}","true"`,
+    ]);
+  });
 });
 
 describe('rowsToCsv', () => {
@@ -84,6 +95,14 @@ describe('rowsToCsv', () => {
   it('leaves the trusted fields unchanged', () => {
     expect(rowsToCsv(rows, { header: false }, new Set(['displayAmount']))).toEqual(
       `"'-1+1","'\t=1+1",-3,"-$3.00 USD","[""=1+1""]"`,
+    );
+  });
+
+  it('neutralizes the text that a dotted field reads in an object, also in a trusted field', () => {
+    const nested = [{ data: { note: '=1+1', list: ['@SUM(1,1)'] }, displayAmount: '-$3.00 USD', empty: null }];
+    const fields = ['data.note', 'data.list[0]', 'data', 'displayAmount', 'displayAmount.value', 'empty'];
+    expect(rowsToCsv(nested, { fields, header: false }, new Set(['displayAmount']))).toEqual(
+      `"'=1+1","'@SUM(1,1)","{""note"":""=1+1"",""list"":[""@SUM(1,1)""]}","-$3.00 USD","'-$3.00 USD",`,
     );
   });
 

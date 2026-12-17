@@ -177,7 +177,7 @@ describe('account-transactions', () => {
             amountInHostCurrency: { value: -3, currency: 'USD' },
             account: { slug: 'collective', name: '+1+1', type: 'COLLECTIVE' },
             oppositeAccount: { slug: 'jane', name: '@SUM(1,1)', legalName: '-1+1', type: 'INDIVIDUAL' },
-            order: { memo: '\r=1+1' },
+            order: { memo: '\r=1+1', customData: { note: '=1+1' } },
             expense: { tags: ['=1+1', 'other'] },
             merchantId: '\t=1+1',
           },
@@ -212,9 +212,35 @@ describe('account-transactions', () => {
       );
     });
 
-    test('are prefixed with a quote in the header labels taken from the fields', async () => {
-      const response = await fetchResponseWithCacheBurst('/v2/railsgirlsatl/transactions.csv?fields=legacyId,=1%2B1');
-      expect(response.payload.split('\n')[0]).toEqual(`"legacyId","'=1+1"`);
+    test('only export the known fields, not a path into an object', async () => {
+      const response = await fetchResponseWithCacheBurst(
+        '/v2/railsgirlsatl/transactions.csv?fields=legacyId,=1%2B1,orderCustomData.note,orderCustomData',
+      );
+      expect(response.payload.split('\n').filter(Boolean)).toEqual([
+        '"legacyId","orderCustomData"',
+        '1,"{""note"":""=1+1""}"',
+      ]);
+    });
+
+    test('are prefixed with a quote on the later pages of a full export', async () => {
+      const page = (offset: number) => ({
+        transactions: { ...mockResultWithNode.transactions, limit: 1, offset, totalCount: 2 },
+      });
+      graphqlSpy
+        .mockReset()
+        .mockResolvedValueOnce(page(0))
+        .mockResolvedValueOnce(page(1))
+        .mockRejectedValue(new Error('No more pages'));
+      const response = await fetchResponseWithCacheBurst(
+        `/v2/railsgirlsatl/transactions.csv?fetchAll=true&limit=1&fields=${fields}`,
+      );
+      const row = `"'=1+1","-$3.00 USD",-3,"'+1+1","'-1+1 (@SUM(1,1))","'=1+1, other","'\t=1+1","'\r=1+1"`;
+      expect(graphqlSpy).toHaveBeenCalledTimes(2);
+      expect(response.payload.split('\n').filter(Boolean)).toEqual([
+        '"description","displayAmount","amount","accountName","oppositeAccountName","expenseTags","merchantId","orderMemo"',
+        row,
+        row,
+      ]);
     });
   });
 

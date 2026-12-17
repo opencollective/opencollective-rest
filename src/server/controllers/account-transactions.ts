@@ -940,10 +940,11 @@ const accountTransactions: RequestHandler<Params> = async (req, res) => {
     variables.fullDescription = req.params.reportType === 'hostTransactions' ? true : false;
   }
 
+  // Only the known fields: the CSV parser reads a dotted field (`orderCustomData.note`) as a path into the row
   let fields = (get(req.query, 'fields', '') as string)
     .split(',')
     .map(trim)
-    .filter((v) => !!v);
+    .filter((v) => allFields.includes(v));
 
   if (fields.length === 0) {
     const remove = (get(req.query, 'remove', '') as string)
