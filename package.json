@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "@apollo/client": "4.3.11",
-    "@babel/core": "8.1.8",
+    "@babel/core": "8.1.9",
     "@babel/plugin-transform-typescript": "8.1.8",
     "@babel/preset-env": "8.1.5",
     "@hyperwatch/hyperwatch": "5.11.0",
