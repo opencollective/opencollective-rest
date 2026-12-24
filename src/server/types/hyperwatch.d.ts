@@ -3,7 +3,10 @@ declare module '@hyperwatch/hyperwatch' {
   import type { Server } from 'http';
 
   interface HyperwatchApp {
-    mount(app: Application, options: { server: Server; path: string; middleware: RequestHandler }): void;
+    mount(
+      app: Application,
+      options: { server: Server; path: string; middleware: RequestHandler | RequestHandler[] },
+    ): void;
   }
 
   interface HyperwatchInput {

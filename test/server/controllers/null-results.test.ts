@@ -44,6 +44,15 @@ describe('null results', () => {
   });
 
   describe('hosted-collectives', () => {
+    it.each(['json', 'csv'])('returns a fixed message when the API does not find the host (%s)', async (format) => {
+      const slug = 'unknown-host';
+      requestSpy.mockRejectedValue(new Error(`Account Not Found: ${slug}`));
+      const response = await fetchResponseWithCacheBurst(`/v2/${slug}/hosted-collectives.${format}`);
+      expect(response.statusCode).toBe(404);
+      expect(response.payload).toEqual('Host not found');
+      expect(response.headers['content-security-policy']).toEqual("default-src 'none'; sandbox");
+    });
+
     it('returns a 404 when the host is null', async () => {
       requestSpy
         .mockResolvedValueOnce({ host: { id: 'host-1', slug: 'host', currency: 'USD' } })
