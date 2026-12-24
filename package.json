@@ -33,7 +33,7 @@
     "lodash": "4.18.1",
     "moment": "2.31.0",
     "node-fetch": "2.7.0",
-    "omit-deep-lodash": "1.1.7",
+    "omit-deep-lodash": "2.0.0",
     "rxjs": "7.8.2",
     "winston": "3.19.0"
   },
