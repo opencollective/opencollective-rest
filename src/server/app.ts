@@ -32,6 +32,13 @@ if (parseToBooleanDefaultFalse(process.env.HYPERWATCH_ENABLED)) {
 app.use(loggerMiddleware.logger);
 app.use(loggerMiddleware.errorLogger);
 
+// Default headers: this service only returns data
+app.use((req, res, next) => {
+  res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  next();
+});
+
 // Global caching strategy
 app.use((req, res, next) => {
   if (isAuthenticatedRequest(req)) {

@@ -630,7 +630,7 @@ const hostedCollectives: RequestHandler<{ slug: string; format: 'csv' | 'json' }
     // Everything thrown by the GraphQL client is an Error
     const { message } = err as Error;
     if (message.match(/not found/i)) {
-      res.status(404).send(message);
+      res.status(404).send('Host not found');
     } else {
       logger.error(`Error while fetching hosted collectives: ${message}`);
       logger.debug(err);

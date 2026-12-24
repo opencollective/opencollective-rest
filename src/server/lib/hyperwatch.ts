@@ -14,6 +14,15 @@ const {
   HYPERWATCH_SECRET: secret,
 } = process.env;
 
+/** The WebSocket streams are for non-browser clients, which send no `Origin` */
+const rejectBrowserWebSockets = (req: express.Request, res: express.Response, next: express.NextFunction): void => {
+  if (req.headers.upgrade && req.headers.origin !== undefined) {
+    res.sendStatus(403);
+  } else {
+    next();
+  }
+};
+
 /**
  * @param app
  * @param server The HTTP server of the app, needed to serve the Hyperwatch WebSocket streams
@@ -41,7 +50,7 @@ export function load(app: express.Application, server: http.Server): void {
       server,
       path: path || '/_hyperwatch',
       // The WebSocket upgrades go through the app like HTTP requests, so basic auth applies to both
-      middleware: hyperwatchBasicAuth,
+      middleware: [rejectBrowserWebSockets, hyperwatchBasicAuth],
       // No fallback: Hyperwatch answers 404 to the upgrades it doesn't own, as we serve no other WebSocket
     });
   }
