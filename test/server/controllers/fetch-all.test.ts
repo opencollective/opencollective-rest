@@ -40,6 +40,30 @@ describe('fetchAll', () => {
       expect(lines(response.payload)).toEqual(['"legacyId"', '1', '2', '3']);
     });
 
+    describe.each([
+      { message: 'GraphQL request failed', status: 400 },
+      { message: 'No account found', status: 404 },
+    ])('$message', ({ message, status }) => {
+      const url = '/v2/railsgirlsatl/transactions.csv?fetchAll=true&limit=2&fields=legacyId';
+
+      it('returns the HTTP error if the first page fails', async () => {
+        spy.mockRejectedValueOnce(new Error(message));
+        const response = await fetchResponseWithCacheBurst(url);
+        expect(response.statusCode).toBe(status);
+      });
+
+      it('aborts the download if a later page fails', async () => {
+        spy
+          .mockResolvedValueOnce({
+            transactions: { limit: 2, offset: 0, totalCount: 3, nodes: [{ legacyId: 1 }, { legacyId: 2 }] },
+          })
+          .mockRejectedValueOnce(new Error(message));
+
+        await expect(fetchResponseWithCacheBurst(url)).rejects.toMatchObject({ code: 'LIGHT_ECONNRESET' });
+        expect(spy).toHaveBeenCalledTimes(2);
+      });
+    });
+
     it('only counts on the first page', async () => {
       // The controller mutates the same variables object between calls, so snapshot it at call time
       const seen: Array<Record<string, unknown>> = [];
