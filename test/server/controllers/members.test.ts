@@ -82,6 +82,71 @@ describe('members', () => {
     });
   });
 
+  describe('formula-leading text in csv', () => {
+    let graphqlSpy: jest.SpyInstance;
+
+    const header =
+      '"MemberId","createdAt","type","role","tier","isActive","totalAmountDonated","currency","lastTransactionAt","lastTransactionAmount","profile","name","company","description","image","email","newsletterOptIn","twitter","github","website"';
+
+    beforeEach(() => {
+      const node = {
+        legacyId: 1,
+        createdAt: '2026-01-01T00:00:00Z',
+        role: 'BACKER',
+        isActive: true,
+        totalDonations: { valueInCents: 500 },
+        tier: { name: '@SUM(1,1)' },
+        account: {
+          type: 'INDIVIDUAL',
+          slug: 'jane',
+          name: '=1+1',
+          description: '+1+1',
+          imageUrl: null,
+          website: 'https://example.com',
+          twitterHandle: null,
+          githubHandle: null,
+          company: '-1+1',
+          email: '\t=1+1',
+          newsletterOptIn: false,
+          transactions: {
+            nodes: [{ createdAt: '2026-01-01T00:00:00Z', netAmount: { valueInCents: 300, currency: 'USD' } }],
+          },
+        },
+      };
+      // Answers both the tiers and the members queries
+      graphqlSpy = jest.spyOn(graphqlLib, 'graphqlRequest').mockResolvedValue({
+        account: {
+          tiers: { totalCount: 1, nodes: [{ id: 'tier-1', legacyId: 1, slug: 'backers' }] },
+          members: { nodes: [node, { ...node, account: { ...node.account, name: '\r=1+1' } }] },
+        },
+      });
+    });
+
+    afterEach(() => {
+      graphqlSpy.mockRestore();
+    });
+
+    test.each([
+      '/railsgirlsatl/members.csv',
+      '/v1/railsgirlsatl/members/users.csv',
+      '/railsgirlsatl/tiers/backers/all.csv',
+      '/railsgirlsatl/events/superfilles/attendees.csv',
+    ])('are prefixed with a quote in %s', async (path) => {
+      const response = await fetchResponseWithCacheBurst(path);
+      expect(response.statusCode).toBe(200);
+      const [headerRow, ...rows] = response.payload.split('\n');
+      expect(headerRow).toEqual(header);
+      expect(rows).toHaveLength(2);
+      expect(rows[0]).toContain(`"'@SUM(1,1)"`);
+      expect(rows[0]).toContain(`"'=1+1","'-1+1","'+1+1"`);
+      expect(rows[0]).toContain(`"'\t=1+1"`);
+      // The amounts are numbers
+      expect(rows[0]).toContain(`"5","USD","2026-01-01 00:00","-3"`);
+      // Line breaks are replaced, like the newlines
+      expect(rows[1]).toContain(`"'  =1+1"`);
+    });
+  });
+
   describe('for event', () => {
     test('return /:collectiveSlug/events/:eventSlug/attendees.json', async () => {
       const attendees = await fetchJsonWithCacheBurst('/veganizerbxl/events/superfilles/attendees.json');

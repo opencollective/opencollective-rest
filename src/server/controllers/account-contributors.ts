@@ -1,4 +1,3 @@
-import { Parser, type ParserOptions } from '@json2csv/plainjs';
 import type { Request, Response } from 'express';
 import gql from 'graphql-tag';
 import { difference, get, intersection, pick, trim } from 'lodash';
@@ -7,13 +6,8 @@ import moment from 'moment';
 import type { ContributorsQuery } from '../../graphql/types/v2/graphql';
 import { graphqlRequest } from '../lib/graphql';
 import { getPage, hasNextPage } from '../lib/pagination';
-import { parseToBooleanDefaultFalse, setPrivateCacheHeadersIfAuthenticated } from '../lib/utils';
+import { parseToBooleanDefaultFalse, rowsToCsv, setPrivateCacheHeadersIfAuthenticated } from '../lib/utils';
 import { logger } from '../logger';
-
-function json2csv(data: object, opts?: ParserOptions) {
-  const parser = new Parser(opts);
-  return parser.parse(data);
-}
 
 type AccountContributorsParams = Record<string, string> & { slug: string; format?: string };
 
@@ -292,7 +286,7 @@ const accountContributors = async (
         }
 
         if (page.totalCount === 0) {
-          res.write(json2csv([], { fields }));
+          res.write(rowsToCsv([], { fields }));
           res.write(`\n`);
           res.end();
           return;
@@ -301,7 +295,7 @@ const accountContributors = async (
         const mapping = pick(csvMapping, fields);
 
         const mappedResults = page.nodes.map((t) => applyMapping(mapping, t));
-        res.write(json2csv(mappedResults));
+        res.write(rowsToCsv(mappedResults));
         res.write(`\n`);
 
         if (page.totalCount > page.limit) {
@@ -317,7 +311,7 @@ const accountContributors = async (
               page = getContributorsPage(result);
 
               const mappedResults = page.nodes.map((t) => applyMapping(mapping, t));
-              res.write(json2csv(mappedResults, { header: false }));
+              res.write(rowsToCsv(mappedResults, { header: false }));
               res.write(`\n`);
             } while (hasNextPage(page));
           } else {

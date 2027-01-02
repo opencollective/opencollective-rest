@@ -155,6 +155,95 @@ describe('account-transactions', () => {
     });
   });
 
+  describe('formula-leading text in csv', () => {
+    let graphqlSpy: jest.SpiedFunction<typeof graphqlLib.graphqlRequestWithRetry>;
+
+    const mockResultWithNode = {
+      transactions: {
+        limit: 100,
+        offset: 0,
+        totalCount: 1,
+        nodes: [
+          {
+            id: 'uuid-1',
+            legacyId: 1,
+            publicId: 'txn_1',
+            group: 'group-1-abcdef',
+            type: 'DEBIT',
+            kind: 'EXPENSE',
+            description: '=1+1',
+            createdAt: '2026-01-01T00:00:00Z',
+            amount: { value: -3, currency: 'USD' },
+            amountInHostCurrency: { value: -3, currency: 'USD' },
+            account: { slug: 'collective', name: '+1+1', type: 'COLLECTIVE' },
+            oppositeAccount: { slug: 'jane', name: '@SUM(1,1)', legalName: '-1+1', type: 'INDIVIDUAL' },
+            order: { memo: '\r=1+1', customData: { note: '=1+1' } },
+            expense: { tags: ['=1+1', 'other'] },
+            merchantId: '\t=1+1',
+          },
+        ],
+      },
+    };
+
+    const fields = 'description,displayAmount,amount,accountName,oppositeAccountName,expenseTags,merchantId,orderMemo';
+
+    beforeEach(() => {
+      graphqlSpy = jest.spyOn(graphqlLib, 'graphqlRequestWithRetry').mockResolvedValue(mockResultWithNode);
+    });
+
+    afterEach(() => {
+      graphqlSpy.mockRestore();
+    });
+
+    test.each(['csv', 'txt'])('are prefixed with a quote in .%s, amounts are not', async (format) => {
+      const response = await fetchResponseWithCacheBurst(`/v2/railsgirlsatl/transactions.${format}?fields=${fields}`);
+      expect(response.payload.split('\n').filter(Boolean)).toEqual([
+        '"description","displayAmount","amount","accountName","oppositeAccountName","expenseTags","merchantId","orderMemo"',
+        `"'=1+1","-$3.00 USD",-3,"'+1+1","'-1+1 (@SUM(1,1))","'=1+1, other","'\t=1+1","'\r=1+1"`,
+      ]);
+    });
+
+    test('keep the human-readable headers', async () => {
+      const response = await fetchResponseWithCacheBurst(
+        `/v2/railsgirlsatl/transactions.csv?useFieldNames=1&fields=${fields}`,
+      );
+      expect(response.payload.split('\n')[0]).toEqual(
+        '"Description","Original Currency Amount","Gross Amount","Account Name","Opposite Account Name","Expense Tags","Merchant ID","Contribution Memo"',
+      );
+    });
+
+    test('only export the known fields, not a path into an object', async () => {
+      const response = await fetchResponseWithCacheBurst(
+        '/v2/railsgirlsatl/transactions.csv?fields=legacyId,=1%2B1,orderCustomData.note,orderCustomData',
+      );
+      expect(response.payload.split('\n').filter(Boolean)).toEqual([
+        '"legacyId","orderCustomData"',
+        '1,"{""note"":""=1+1""}"',
+      ]);
+    });
+
+    test('are prefixed with a quote on the later pages of a full export', async () => {
+      const page = (offset: number) => ({
+        transactions: { ...mockResultWithNode.transactions, limit: 1, offset, totalCount: 2 },
+      });
+      graphqlSpy
+        .mockReset()
+        .mockResolvedValueOnce(page(0))
+        .mockResolvedValueOnce(page(1))
+        .mockRejectedValue(new Error('No more pages'));
+      const response = await fetchResponseWithCacheBurst(
+        `/v2/railsgirlsatl/transactions.csv?fetchAll=true&limit=1&fields=${fields}`,
+      );
+      const row = `"'=1+1","-$3.00 USD",-3,"'+1+1","'-1+1 (@SUM(1,1))","'=1+1, other","'\t=1+1","'\r=1+1"`;
+      expect(graphqlSpy).toHaveBeenCalledTimes(2);
+      expect(response.payload.split('\n').filter(Boolean)).toEqual([
+        '"description","displayAmount","amount","accountName","oppositeAccountName","expenseTags","merchantId","orderMemo"',
+        row,
+        row,
+      ]);
+    });
+  });
+
   describe('accountTransactions', () => {
     test('return /v2/:slug/transactions.json', async () => {
       const transactions = await fetchJsonWithCacheBurst('/v2/railsgirlsatl/transactions.json');
