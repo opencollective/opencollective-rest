@@ -1103,7 +1103,7 @@ const accountTransactions: RequestHandler<Params> = async (req, res) => {
   } catch (e) {
     // Everything thrown by the GraphQL client is an Error
     const err = e as RequestError;
-    if (err.message.match(/No account found/)) {
+    if (!res.headersSent && err.message.match(/No account found/)) {
       res.status(404).send('Not account found.');
     } else {
       logger.error(`Error while fetching collective transactions: ${err.message}`);
@@ -1112,7 +1112,8 @@ const accountTransactions: RequestHandler<Params> = async (req, res) => {
       }
 
       if (res.headersSent) {
-        res.end(`\nError while fetching account transactions.`);
+        // A normal end would let the export worker save a partial CSV as a successful download.
+        res.destroy();
       } else {
         res.status(400).send(`Error while fetching account transactions.`);
       }
